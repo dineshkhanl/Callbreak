@@ -1,438 +1,177 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0d3326">
-<title>Call Break - Online Room</title>
-<style>
-:root{--bg:#0d3326;--panel:#20523e;--deep:#143d2d;--gold:#ffd76b;--green:#8df0aa;--red:#d11d30;--blue:#9bd7ff}
-*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:#fff;font:16px Arial,sans-serif}.app{max-width:1150px;margin:auto}h1{text-align:center;color:var(--gold)}.panel{background:var(--panel);padding:14px;border-radius:12px;margin:12px 0;box-shadow:0 3px 12px #0003}.hidden{display:none!important}.tabhide{display:none!important}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.modes,.players,.table,.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.modes{grid-template-columns:repeat(2,1fr)}.box,.player,.slot{background:var(--deep);padding:10px;border-radius:9px;text-align:center}.player.active{outline:4px solid var(--gold)}.player.win{outline:4px solid var(--green)}.player.out{opacity:.45}button,input{font:inherit}.btn{border:0;border-radius:8px;padding:11px 14px;font-weight:bold;cursor:pointer}.btn:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--gold);color:#222}.secondary{background:#eee;color:#222}.mode{background:var(--deep);color:#fff;border:2px solid transparent}.mode.active{border-color:var(--gold);color:var(--gold)}input{padding:10px;border:0;border-radius:8px;min-width:145px}.status{background:var(--bg);padding:10px;border-radius:8px;margin-top:8px}.ok{color:var(--green);border:1px solid var(--green)}.error{color:#ffb3b3;border:1px solid #ff9999}.people{display:flex;flex-wrap:wrap;gap:6px}.pill{background:var(--deep);padding:6px 10px;border-radius:18px}.message{text-align:center;color:var(--gold);font-weight:bold;font-size:18px;min-height:28px;background:#0f2d23;padding:12px;border-radius:10px;margin-top:8px}.hand{display:flex;gap:7px;overflow-x:auto;padding:10px}.card,.played{width:62px;min-width:62px;height:84px;border-radius:8px;background:#fff;color:#111;border:3px solid #ddd;font-weight:bold;font-size:18px}.card.legal{box-shadow:0 0 0 4px var(--green);transform:translateY(-3px)}.card:disabled{opacity:.35}.red{color:var(--red)!important}.score{width:100%;border-collapse:collapse}.score th,.score td{padding:7px;border-bottom:1px solid #6b9478;text-align:center}.bid-buttons{display:flex;gap:6px;flex-wrap:wrap}.warning{background:#523c12;color:#ffe6a1;padding:8px;border-radius:7px}
-@media(max-width:700px){.players,.table,.stats{grid-template-columns:repeat(2,1fr)}.modes{grid-template-columns:1fr}.card,.played{width:53px;min-width:53px;height:74px;font-size:16px}.row>*{flex:1 1 130px}}
-.learn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.tip{background:var(--deep);padding:12px;border-radius:10px}.ranklist{display:grid;gap:8px}.rankrow{background:var(--deep);padding:10px;border-radius:9px}.miniCards{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0}.miniCard{background:#fff;color:#111;padding:8px;border-radius:7px;min-width:44px;text-align:center;font-weight:bold}.miniCard.back{background:#2b4c9b;color:#fff}.tabbtn{flex:1}.money{color:var(--gold);font-weight:bold}.suitrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}.suitlab{width:96px;font-weight:bold}.small{font-size:13px;opacity:.85}.logbox{background:#0f2d23;border-radius:8px;padding:8px;margin-top:8px;font-size:14px}
-@media(max-width:700px){.learn-grid{grid-template-columns:1fr}}</style>
-</head>
-<body><main class="app">
-<h1>♥ CALL BREAK ♠</h1>
-<section class="panel" id="tabPanel"><div class="row" id="gameTabs"><button class="btn primary tabbtn" data-tab="callbreak">Call Break</button><button class="btn secondary tabbtn" data-tab="learn">Learn to Play</button><button class="btn secondary tabbtn" data-tab="flash">Flas</button><button class="btn secondary tabbtn" data-tab="blind">Blind Flas</button><button class="btn secondary tabbtn" data-tab="jut">Jut Patti</button></div></section>
-<div id="extraTabs"></div>
-<section class="panel">
-<h3>Game mode</h3>
-<div class="modes"><button class="btn mode active" data-mode="computer">Play with 3 Computers</button><button class="btn mode" data-mode="online">Online Room</button></div>
-<div id="computerSetup" class="row" style="margin-top:10px"><button id="newComputer" class="btn primary">New 4-Round Game</button></div>
-<div id="onlineSetup" class="hidden">
-<div class="row" style="margin-top:10px"><input id="onlineName" maxlength="20" placeholder="Your name"><input id="roomCode" maxlength="16" placeholder="Room code"><button id="createRoom" class="btn primary">Create Room</button><button id="joinRoom" class="btn secondary">Join Room</button></div>
-<div id="onlineStatus" class="status">Enter a name and room code.</div>
-<div class="status">2 humans: host may start with 2 bots. 3 humans: host may start with 1 bot. 4 humans: game starts automatically with no bots.</div>
-<div class="row" style="margin-top:10px"><button id="startOnline2" class="btn primary hidden">Start: 2 Humans + 2 Bots</button><button id="startOnline3" class="btn primary hidden">Start: 3 Humans + 1 Bot</button><button id="startOnline4" class="btn primary hidden">Start: 4 Humans</button></div>
-<h4>Room members</h4><div id="people" class="people"><span class="pill">Not connected</span></div>
-</div>
-</section>
-<div class="stats"><div class="box">Round<br><strong id="roundNo">1 / 4</strong></div><div class="box">Trick<br><strong id="trickNo">1 / 13</strong></div><div class="box">Lead<br><strong id="leadSuit">None</strong></div><div class="box">Trump<br><strong>♠</strong></div></div>
-<section id="drawPanel" class="panel hidden"><h3>Draw a face-down card</h3><p>Each player draws one card. Draw numbers show beside room member names. If the lowest number is tied, only those tied players redraw. The final lowest-card player calls last.</p><div id="drawArea" class="players"></div><div id="drawMessage" class="message"></div></section><section class="panel"><h3>Players</h3><div id="players" class="players"></div></section>
-<section id="bidPanel" class="panel hidden"><h3>Your call</h3><p id="bidInstruction"></p><div id="bidButtons" class="bid-buttons"></div></section>
-<section class="panel"><div id="message" class="message"></div><div id="table" class="table"></div></section>
-<section class="panel"><h3>Your cards</h3><div id="hand" class="hand"></div><p class="warning">Green outline = legal. PRIORITY: (1) follow the lead suit if you have it, and beat the lead-suit winner when possible; (2) if you have no lead suit: play ♠ when no ♠ has been played yet; if a ♠ is already winning you must beat it with a higher ♠, but if you only have smaller ♠ you may play ANY card; (3) if you have neither lead suit nor ♠, play any card.</p></section>
-<section class="panel" id="remainingPanel"><h3>Remaining cards</h3><div id="remaining"></div></section>
-<section class="panel"><h3>Scoreboard</h3><div id="scoreBoard"></div></section>
-</main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/dist/umd/supabase.min.js"></script>
-<script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d3326"><title>Royal Card Lounge | Card Games</title><style>
+:root{--bg:#0d3326;--panel:#20523e;--deep:#143d2d;--gold:#ffd76b;--green:#8df0aa;--red:#d11d30}*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:#fff;font:16px Arial,sans-serif}.app{max-width:1150px;margin:auto}h1{text-align:center;color:var(--gold)}.panel{background:var(--panel);padding:14px;border-radius:12px;margin:12px 0;box-shadow:0 3px 12px #0003}.hidden,.tabhide{display:none!important}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.players{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.player{background:var(--deep);padding:10px;border-radius:9px;text-align:center;min-width:0;overflow-wrap:anywhere}.player.active{outline:3px solid var(--gold)}.btn{border:0;border-radius:8px;padding:11px 14px;font-weight:bold;cursor:pointer}.btn:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--gold);color:#222}.secondary{background:#eee;color:#222}input{padding:10px;border:0;border-radius:8px;min-width:110px;max-width:180px;font:inherit}.status{background:var(--bg);padding:10px;border-radius:8px;margin-top:8px}.message{text-align:center;color:var(--gold);font-weight:bold;font-size:18px;min-height:28px;background:#0f2d23;padding:12px;border-radius:10px;margin-top:8px}.miniCards{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0}.small{font-size:13px;opacity:.85}.tip{background:var(--deep);padding:12px;border-radius:10px}.red{color:var(--red)!important}.tabbtn{flex:1 1 140px}@media(max-width:700px){.players{grid-template-columns:repeat(2,minmax(0,1fr))}.row>*{flex:1 1 130px}}
+
+/* Blackjack casino table */
+.bj-felt{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 25%,#237b52 0%,#12603f 50%,#073824 100%);border:12px solid #6b4022;border-bottom-width:22px;border-radius:48% 48% 18% 18% / 26% 26% 12% 12%;min-height:420px;box-shadow:inset 0 0 0 4px #b88c4b,0 9px 20px #0007;padding:20px 16px 35px;text-align:center}
+.bj-felt:before{content:"BLACKJACK PAYS 3 TO 2";display:block;color:#e8d99e;font-size:clamp(11px,2vw,16px);letter-spacing:3px;margin:10px auto 8px;font-weight:bold}
+.bj-dealer{margin:0 auto 18px;max-width:420px}.bj-dealer h3{margin:4px}.bj-dealer .miniCards{min-height:84px}
+.bj-arc{border-top:2px solid #e5d69b99;border-radius:50% 50% 0 0;padding-top:24px;margin:4px 0 0}
+.bj-seats{display:flex;justify-content:center;align-items:stretch;flex-wrap:wrap;gap:12px}.bj-seat{position:relative;border:2px solid #d6c47e;border-radius:35% 35% 12px 12px;background:#063e2d77;padding:12px 9px;min-width:160px;max-width:270px;flex:1 1 180px}.bj-seat.active{border-color:#ffe36e;box-shadow:0 0 16px #ffd76b88}.bj-seat .miniCards{min-height:78px;align-items:center}.bj-seat .bjcard{margin-left:-7px;box-shadow:2px 3px 5px #0005}.bj-seat .bjcard:first-child{margin-left:0}
+.bj-chip{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:5px dashed #eee;background:#b51e34;color:#fff;font-weight:bold;font-size:12px;box-shadow:0 3px 3px #0008;margin:7px 0 3px}.bj-chip.empty{background:#31584a;border-color:#b9c6b7;color:#dce9df}.bj-deal .bjcard{animation:bjSlide .45s ease-out both;animation-delay:calc(var(--ci,0) * 110ms);transform-origin:top center}@keyframes bjSlide{from{opacity:0;transform:translate(0,-80px) rotate(-18deg) scale(.75)}to{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}
+.bj-controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}.bj-felt .message{background:#052e24b8}.bj-status{color:#ffe5a0;font-weight:bold}.bj-felt .bjcard{width:55px;height:78px}.bj-felt .bjcard.red{color:#c51b30}@media(max-width:600px){.bj-felt{border-width:8px;border-bottom-width:15px;border-radius:30% 30% 12% 12% / 12% 12% 7% 7%;padding:12px 7px 24px}.bj-seats{gap:7px}.bj-seat{min-width:130px;flex:1 1 130px;padding:8px 5px}.bj-felt .bjcard{width:40px;height:59px;font-size:15px}.bj-chip{width:36px;height:36px;font-size:11px}}
+</style><style>
+.bj-shoe{position:absolute;top:80px;right:18px;width:105px;min-height:88px;padding:10px 5px;background:linear-gradient(145deg,#1a1a1a,#555,#151515);border:4px solid #a4a4a4;border-radius:9px 9px 20px 20px;box-shadow:4px 6px 8px #0009;display:flex;flex-direction:column;align-items:center;gap:4px;color:#ffe3a1;font-size:11px;z-index:2}.bj-shoe-stack{font-size:21px;white-space:nowrap;color:#e8efff;text-shadow:2px 2px #182b72}.bj-shoe small{color:#fff}.bj-dealt-card{display:inline-flex;animation:bjFromShoe .36s cubic-bezier(.2,.8,.3,1) both}@keyframes bjFromShoe{from{opacity:0;transform:translate(130px,-110px) rotate(-32deg) scale(.65)}to{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}.bj-shuffling .bj-shoe-stack{animation:bjShuffle .3s ease-in-out 5 alternate}.bj-shuffling .bj-shoe{box-shadow:0 0 20px #ffe06e}@keyframes bjShuffle{from{transform:translateX(-8px) rotate(-8deg)}to{transform:translateX(8px) rotate(8deg)}}@media(max-width:600px){.bj-shoe{position:relative;top:auto;right:auto;margin:5px auto 16px;width:100px;min-height:65px;padding:5px}.bj-dealt-card{animation-duration:.32s}}
+</style><style>
+/* Black plastic casino shoe and separate discard tray */
+.bj-felt .bj-shoe{position:absolute;top:83px;right:18px;width:126px;height:105px;min-height:0;background:linear-gradient(140deg,#42474c 0%,#181c20 48%,#060809 100%);border:2px solid #6b7279;border-radius:6px 7px 20px 12px;transform:skewY(-7deg);box-shadow:9px 10px 9px #0008,inset 2px 2px 6px #a2a9aa44;z-index:2;padding:0;display:block}
+.bj-shoe-top{height:64px;margin:3px 7px 0;background:linear-gradient(135deg,#40474c,#151a1f);border:2px solid #555c63;border-radius:4px 6px 3px 3px;transform:skewX(-15deg);display:flex;align-items:center;justify-content:center}.bj-spade{color:#080b0d;font-size:29px;text-shadow:1px 1px #666}.bj-shoe-mouth{position:absolute;bottom:13px;left:7px;width:61px;height:32px;background:#07090c;border:4px solid #777f87;border-radius:5px 15px 5px 6px;transform:rotate(-12deg);overflow:hidden}.bj-shoe-card{display:block;background:repeating-linear-gradient(45deg,#fff 0 2px,#171717 2px 4px);color:transparent;width:48px;height:28px;animation:bjCardFeed 1.2s ease-in-out infinite alternate}.bj-shoe small{position:absolute;bottom:-18px;left:0;width:100%;font-size:10px;color:#ffe3a1;transform:skewY(7deg)}@keyframes bjCardFeed{from{transform:translateX(-14px)}to{transform:translateX(5px)}}
+.bj-discard{position:absolute;top:89px;left:18px;width:106px;height:92px;border:4px solid #4c5358;border-radius:8px 8px 15px 15px;background:linear-gradient(135deg,#14191c,#383f43 65%,#0c1013);box-shadow:6px 7px 8px #0008;transform:skewY(6deg);padding:12px 9px;z-index:2}.bj-discard-slot{border:3px solid #050708;border-radius:4px;background:#111a20;height:47px;box-shadow:inset 0 0 8px #000}.bj-discard-stack{color:#d5e0f3;font-size:20px;letter-spacing:-10px;transform:rotate(-7deg);text-shadow:2px 2px #1c3767}.bj-discard small{display:block;font-size:10px;color:#ffe3a1;white-space:nowrap;margin-top:10px;transform:skewY(-6deg)}.bj-shuffling .bj-shoe-card{animation:bjCardFeed .18s ease-in-out infinite alternate}
+@media(max-width:650px){.bj-felt .bj-shoe{position:relative;top:auto;right:auto;display:inline-block;vertical-align:top;margin:6px 6px 22px;width:108px;height:86px}.bj-shoe-top{height:49px}.bj-shoe-mouth{bottom:8px}.bj-discard{position:relative;top:auto;left:auto;display:inline-block;vertical-align:top;margin:6px 6px 22px;width:90px;height:78px;padding:7px}.bj-discard-slot{height:37px}.bj-discard small{font-size:9px;margin-top:7px}}
+</style><style>.bj-practice-table{background:radial-gradient(ellipse,#227c55,#06402d);border:7px solid #80502b;border-radius:60px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:190px}.bj-practice-shoe{font-size:28px;background:#171e24;border:3px solid #6d747b;padding:5px 15px;border-radius:9px}.bj-practice-shoe span{font-size:11px;color:#ffe2a0}.bj-practice-card .bjcard{width:76px;height:108px;font-size:27px}.bj-practice-help{font-weight:bold;color:#ffdb80}</style><style>
+:root{--bg:#071e19;--panel:#123e32;--deep:#0a2d25;--gold:#f6ce74;--green:#83edb4}body{background:radial-gradient(ellipse at top,#174b3a,#071e19 65%);min-height:100vh;font-family:system-ui,Arial,sans-serif}.app{max-width:1240px}h1{font-size:clamp(27px,4vw,43px);letter-spacing:3px;text-shadow:0 3px 14px #0008;margin:16px 0 8px}.panel{border:1px solid #ffffff1c;box-shadow:0 8px 25px #0004}.btn{transition:filter .15s,transform .15s}.btn:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}.tabbtn{flex:1 1 145px;min-width:120px}.cg-card{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#171717;border:2px solid #ddd;border-radius:8px;width:53px;height:76px;font-weight:800;margin:2px}.cg-card.red{color:#bb2235}.cg-back{background:repeating-linear-gradient(45deg,#27437c 0 4px,#fff 4px 5px);color:#fff;text-shadow:0 0 4px #000}.cg-table{background:#0b4833;border-radius:22px;padding:15px;margin-top:15px}.cg-table>div{display:inline-flex;align-items:center;margin:8px;gap:6px}.hand{flex-wrap:wrap;justify-content:center}.player{min-width:0;overflow-wrap:anywhere}#gameTabs{gap:7px}.site-subtitle{text-align:center;color:#c4d8cf;margin:0 0 16px}.site-footer{text-align:center;color:#adc8bb;font-size:13px;padding:18px}
+</style></head><body><main class="app"><h1>♠ ROYAL CARD LOUNGE ♥</h1><p class="site-subtitle">Classic card games · Private rooms · Virtual chips only</p><section class="panel" id="tabPanel"><nav class="row" id="gameTabs" aria-label="Games"><button class="btn secondary tabbtn" data-tab="learn">Learn to Play</button></nav></section><div id="extraTabs"></div><footer class="site-footer">Entertainment only · No real-money wagering, deposits or withdrawals</footer></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/dist/umd/supabase.min.js"></script><script>
+/* Blackjack + Hi-Lo training add-on for the supplied Call Break website.
+   Standalone integrated Blackjack script.
+   Virtual chips only. Supabase Broadcast rooms are host-operated, not anti-cheat secure. */
+(()=>{'use strict';
+const SU=['♠','♥','♦','♣'],RA=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid='bj-'+Date.now()+'-'+Math.random().toString(36).slice(2),v=c=>c.r==='A'?11:['J','Q','K'].includes(c.r)?10:+c.r;
+function shoe(){let a=[];for(let n=0;n<4;n++)for(const s of SU)for(const r of RA)a.push({s,r});for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function total(a){let t=a.reduce((n,c)=>n+v(c),0),aces=a.filter(c=>c.r==='A').length;while(t>21&&aces){t-=10;aces--}return t}
+function soft(a){let raw=a.reduce((n,c)=>n+v(c),0);return a.some(c=>c.r==='A')&&raw<=21}
+function natural(h){return h.length===2&&total(h)===21&&!h.split}
+function card(c,hidden=false){return `<span class="bjcard ${c&&['♥','♦'].includes(c.s)?'red':''}">${hidden?'🂠':c?esc(c.r+c.s):'?'}</span>`}
+let online=false,client=null,channel=null,connected=false,host=false,members=[],room='',playerName='',version=0,tab='';
+let game=null,dealVisual={key:'',shown:0,total:0,timer:null,shuffling:false},practice={deck:shoe(),count:0,seen:0,correct:0,tries:0,last:null,answer:null,speed:0,timer:null};
+function emptyGame(players){return {players:players.map(p=>({id:p.id,name:p.name,chips:1000,bet:0,pair:0,insurance:0,hands:[],ready:false})),dealer:[],deck:shoe(),phase:'betting',turn:0,handTurn:0,round:0,notice:'Place your bets and press Ready.',last:[],version:0}}
+function me(){return game?.players.findIndex(p=>p.id===uid)??-1}
+function canHost(){return !online||host}
+function take(){if(game.deck.length<1)game.deck=shoe();return game.deck.pop()}
+function bet(a,seat){if(game.phase!=='betting'||!game.players[seat])return;let p=game.players[seat];if(p.ready)return;let amount=Math.floor(Number(a.amount));if(!Number.isFinite(amount)||amount<(a.kind==='pair'?0:1))return;
+ if(a.kind==='pair'){let change=amount-p.pair;if(change<=p.chips){p.chips-=change;p.pair=amount}}else{if(amount>p.chips+p.bet)return;p.chips+=p.bet-amount;p.bet=amount}}
+function rebet(seat){if(game.phase!=='betting')return;let p=game.players[seat];if(!p||p.ready||!p.lastBet)return;let main=Math.min(p.lastBet,p.chips);if(main<1)return;bet({type:'bet',kind:'main',amount:main},seat);let side=Math.min(p.lastPair||0,p.chips);if(side>0)bet({type:'bet',kind:'pair',amount:side},seat);ready(seat)}
+function ready(seat){if(game.phase!=='betting')return;let p=game.players[seat];if(p&&p.bet>0)p.ready=true}
+function start(){if(!canHost()||!game||game.phase!=='betting')return;if(online&&(game.players.length<2||game.players.length>20))return;
+ if(game.players.some(p=>!p.ready||p.bet<1)){game.notice='All players must place a bet and press Ready.';return}
+ game.deck=shoe();game.dealer=[];game.last=[];game.round++;game.players.forEach(p=>{p.insurance=0;p.hands=[{cards:[take()],bet:p.bet,done:false,split:false,splitAce:false}]});game.dealer.push(take());game.players.forEach(p=>p.hands[0].cards.push(take()));game.dealer.push(take());
+ for(const p of game.players){if(p.pair){const [a,b]=p.hands[0].cards;if(v(a)===v(b))p.chips+=p.pair*12} }
+ if(natural(game.dealer)){settle();return}game.phase='playing';game.turn=0;game.handTurn=0;game.notice='Players take turns. Dealer stands on soft 17.';advance()}
+function advance(){if(game.phase!=='playing')return;while(game.turn<game.players.length){let p=game.players[game.turn];while(game.handTurn<p.hands.length){let h=p.hands[game.handTurn];if(!h.done){if(natural(h.cards)||total(h.cards)>=21||h.splitAce){h.done=true;game.handTurn++;continue}return}game.handTurn++}game.turn++;game.handTurn=0}settle()}
+function action(a,seat){if(game.phase!=='playing'||seat!==game.turn)return;let p=game.players[seat],h=p.hands[game.handTurn];if(!h||h.done)return;
+ if(a.type==='hit'){h.cards.push(take());if(total(h.cards)>=21)h.done=true}
+ else if(a.type==='stand')h.done=true;
+ else if(a.type==='double'){if(h.cards.length!==2||h.cards.some(c=>c.r==='A')||p.chips<h.bet)return;p.chips-=h.bet;h.bet*=2;h.cards.push(take());h.done=true}
+ else if(a.type==='split'){if(h.cards.length!==2||v(h.cards[0])!==v(h.cards[1])||p.chips<h.bet||p.hands.length>=4||h.splitAce)return;
+ let ace=h.cards[0].r==='A'&&h.cards[1].r==='A';if(ace&&p.hands.some(x=>x.splitAce))return;
+ p.chips-=h.bet;let second=h.cards.pop();h.cards.push(take());h.split=true;h.splitAce=ace;let other={cards:[second,take()],bet:h.bet,done:ace,split:true,splitAce:ace};p.hands.splice(game.handTurn+1,0,other);if(ace)h.done=true}
+ advance()}
+function insure(seat){if(game.phase!=='playing'||game.dealer[0].r!=='A'||game.turn!==seat)return;let p=game.players[seat];if(p.insurance||p.chips<Math.ceil(p.bet/2))return;p.insurance=p.bet/2;p.chips-=p.insurance}
+function settle(){game.phase='settled';if(game.players.some(p=>p.hands.some(h=>total(h.cards)<=21))){while(total(game.dealer)<17)game.dealer.push(take())}
+ let dt=total(game.dealer),dn=natural(game.dealer);game.last=[];
+ for(const p of game.players){let outcomes=[];for(const h of p.hands){let t=total(h.cards),win=dn&&natural(h.cards)?'Push':dn?'Lose':natural(h.cards)?'Blackjack':t>21?'Bust':dt>21||t>dt?'Win':t===dt?'Push':'Lose';
+ let pay=win==='Blackjack'?h.bet*2.5:win==='Win'?h.bet*2:win==='Push'?h.bet:0;p.chips+=pay;outcomes.push(win)}
+ if(dn&&p.insurance)p.chips+=p.insurance*3;game.last.push(`${p.name}: ${outcomes.join(', ')}`)}game.notice='Round finished. '+game.last.join(' | ')}
+function next(){if(game.phase!=='settled')return;for(const p of game.players){p.lastBet=p.bet;p.lastPair=p.pair;p.bet=0;p.pair=0;p.insurance=0;p.hands=[];p.ready=false;if(p.chips<1)p.chips=1000}game.dealer=[];game.phase='betting';game.notice='Place bets for the next round.'}
+function process(a,seat){if(!game||seat<0)return;let before=JSON.stringify(game);if(a.type==='bet')bet(a,seat);else if(a.type==='ready')ready(seat);else if(a.type==='rebet')rebet(seat);else if(a.type==='insurance')insure(seat);else if(['hit','stand','double','split'].includes(a.type))action(a,seat);if(before!==JSON.stringify(game))sync()}
+function send(a){if(!game)return;if(online){if(!connected)return;if(!host){channel.send({type:'broadcast',event:'action',payload:{id:uid,a}});return}}process(a,me())}
+function sync(){if(!game)return;version++;game.version=version;render();if(online&&host&&connected)channel.send({type:'broadcast',event:'state',payload:{version,game}})}
+function presence(){if(!channel)return;let raw=channel.presenceState(),byId={};Object.values(raw).flat().forEach(m=>{if(m?.id)byId[m.id]=m});members=Object.values(byId).sort((a,b)=>a.joined-b.joined||a.id.localeCompare(b.id));let creator=members.find(m=>m.creator);host=(creator||members[0])?.id===uid;
+ if(host&&game&&game.phase==='betting'){let existing=new Set(game.players.map(p=>p.id));for(const m of members.slice(0,20))if(!existing.has(m.id))game.players.push({id:m.id,name:m.name,chips:1000,bet:0,pair:0,insurance:0,hands:[],ready:false});sync()}
+ else if(host&&game)sync();else if(!host)channel.send({type:'broadcast',event:'request',payload:{id:uid}});render()}
+function connect(create){if(connected)return;let name=$('bjName')?.value.trim(),code=$('bjCode')?.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'');if(!name||!code){setStatus('Enter a name and room code.');return}if(!window.supabase){setStatus('Supabase script not loaded.');return}playerName=name;room=code;client=window.supabase.createClient('https://hupdfmcfuseczukkjckh.supabase.co','sb_publishable_Je9u9TIhCIpg4liSnllmVA_eG3qWOQE');channel=client.channel('blackjack-'+room,{config:{broadcast:{self:false},presence:{key:uid}}});
+ channel.on('presence',{event:'sync'},presence);channel.on('broadcast',{event:'state'},m=>{if(host||!m.payload?.game||m.payload.version<version)return;version=m.payload.version;game=m.payload.game;render()});channel.on('broadcast',{event:'request'},()=>{if(host)sync()});channel.on('broadcast',{event:'action'},m=>{if(!host||!game)return;let seat=game.players.findIndex(p=>p.id===m.payload?.id);if(seat>=0)process(m.payload.a,seat)});
+ channel.subscribe(async status=>{if(status==='SUBSCRIBED'){connected=true;await channel.track({id:uid,name:playerName,joined:Date.now(),creator:!!create});setStatus('Connected to '+room);if(create){host=true;game=emptyGame([{id:uid,name:playerName}]);sync()}else{setTimeout(()=>channel.send({type:'broadcast',event:'request',payload:{id:uid}}),500)}}else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))setStatus('Connection: '+status)});
+ render()}
+function setStatus(s){let e=$('bjStatus');if(e)e.textContent=s}
+function setMode(o){if(channel){client.removeChannel(channel);channel=null}connected=false;host=!o;online=o;members=[];version=0;game=o?null:emptyGame([{id:uid,name:'You'}]);render()}
+function button(text,fn,disabled=false,cls='primary'){let b=document.createElement('button');b.type='button';b.className='btn '+cls;b.textContent=text;b.disabled=disabled;b.addEventListener('click',fn);return b}
+function displayCardCount(){return game?game.dealer.length+game.players.reduce((n,p)=>n+p.hands.reduce((m,h)=>m+h.cards.length,0),0):0}
+function visualStep(){if(!game||tab!=='blackjack')return;let key=game.round+'|'+game.phase+'|'+game.players.length,all=displayCardCount();if(game.phase==='playing'&&dealVisual.key!==key&&all>=4){clearTimeout(dealVisual.timer);dealVisual.key=key;dealVisual.shown=0;dealVisual.total=all;dealVisual.timer=setInterval(()=>{dealVisual.shown++;render();if(dealVisual.shown>=dealVisual.total){clearInterval(dealVisual.timer);dealVisual.timer=null}},360)}else if(game.phase!=='playing'){clearInterval(dealVisual.timer);dealVisual.timer=null;dealVisual.key=key;dealVisual.shown=all;dealVisual.total=all}else if(all>dealVisual.total){dealVisual.total=all;dealVisual.shown=all}}
+function visibleCard(index){return game&&game.phase==='settled'?true:dealVisual.shown>index}
+function render(){let el=$('bjContent');if(!el||tab!=='blackjack')return;el.innerHTML='';let header=document.createElement('section');header.className='panel';header.innerHTML='<h2>Blackjack · 4 decks · Virtual chips</h2><p>Dealer stands on soft 17. Natural Blackjack pays 3:2. Any Pairs pays 11:1. Insurance pays 2:1. Up to 20 humans online, grouped into boxes of three.</p>';
+ let modes=document.createElement('div');modes.className='row';modes.append(button('Play with computer dealer',()=>setMode(false),false,online?'secondary':'primary'),button('Online room',()=>setMode(true),false,online?'primary':'secondary'));header.append(modes);
+ if(online){let form=document.createElement('div');form.className='row';form.style.marginTop='10px';form.innerHTML='<input id="bjName" maxlength="20" placeholder="Your name"><input id="bjCode" maxlength="16" placeholder="Room code">';form.append(button('Create room',()=>connect(true),connected),button('Join room',()=>connect(false),connected,'secondary'));header.append(form);let status=document.createElement('p');status.id='bjStatus';status.className='status';status.textContent=connected?'Connected to '+room:'Minimum 2 humans to start. Maximum 20. Computer is the dealer.';header.append(status);if(members.length){let m=document.createElement('p');m.textContent='Members: '+members.map(x=>x.name).join(', ');header.append(m)}}el.append(header);
+ if(!game){let p=document.createElement('section');p.className='panel';p.textContent='Create or join an online room to play.';el.append(p);return}
+ visualStep();let felt=document.createElement('section');felt.className='panel bj-felt'+(game.phase==='playing'?' bj-deal':'');
+ let d=document.createElement('div');d.className='bj-dealer';d.innerHTML='<h3>🎩 Dealer</h3><div class="miniCards">'+game.dealer.map((c,i)=>visibleCard(i* (game.players.length+1)+game.players.length)?'<span class="bj-dealt-card" style="--ci:'+i+'">'+card(c,game.phase==='playing'&&i===1)+'</span>':'').join('')+'</div><p class="bj-status">Dealer total: '+(game.dealer.length?(game.phase==='playing'?v(game.dealer[0])+' + hidden card':total(game.dealer)):'Waiting for cards')+'</p>';
+ felt.append(d);let machine=document.createElement('div');machine.className='bj-shoe';machine.innerHTML='<div class="bj-shoe-top"><span class="bj-spade">♠</span></div><div class="bj-shoe-mouth"><span class="bj-shoe-card">▦</span></div><small>SHOE · '+game.deck.length+' LEFT</small>';felt.append(machine);let discard=document.createElement('div');discard.className='bj-discard';let used=game.round*208-game.deck.length;discard.innerHTML='<div class="bj-discard-slot"><div class="bj-discard-stack">'+(game.round?'▦ ▦':'')+'</div></div><small>DISCARD TRAY</small>';felt.append(discard);let arc=document.createElement('div');arc.className='bj-arc';felt.append(arc);
+ let s=me(),mine=s>=0?game.players[s]:null;if(game.phase==='betting'&&mine){let bets=document.createElement('section');bets.className='panel';bets.innerHTML='<h3>Your bet</h3><p>Balance: '+mine.chips.toFixed(2)+' chips · Main bet: '+mine.bet+' · Any Pairs: '+mine.pair+'</p><div class="row"><label>Main bet <input id="bjBet" type="number" min="1" step="1" value="'+(mine.bet||10)+'"></label><label>Any Pairs <input id="bjPair" type="number" min="0" step="1" value="'+mine.pair+'"></label></div>';
+ let actions=document.createElement('div');actions.className='row';actions.append(button('Set main bet',()=>send({type:'bet',amount:+$('bjBet').value,kind:'main'}),mine.ready),button('Set pairs bet',()=>send({type:'bet',amount:+$('bjPair').value,kind:'pair'}),mine.ready),button(mine.ready?'Ready ✓':'Ready',()=>send({type:'ready'}),mine.ready||!mine.bet));actions.append(button('Rebet previous',()=>send({type:'rebet'}),mine.ready||!mine.lastBet,'secondary'));bets.append(actions);el.append(bets)}
+ let seats=document.createElement('div');seats.className='bj-seats';for(let i=0;i<game.players.length;i++){let p=game.players[i],item=document.createElement('div');item.className='bj-seat'+(game.phase==='playing'&&game.turn===i?' active':'');let show=i===s||game.phase==='settled';item.innerHTML='<strong>'+esc(p.name)+'</strong><div class="small">Box '+(Math.floor(i/3)+1)+' · Seat '+(i%3+1)+'</div><div class="bj-chip'+(p.bet?'':' empty')+'">'+(p.bet||'BET')+'</div><div class="small">'+p.chips.toFixed(2)+' chips</div>'+(game.phase==='betting'?'<p>'+(p.ready?'✓ Ready':'Place bet')+'</p>':p.hands.map((h,k)=>'<div class="miniCards">'+h.cards.map((c,ci)=>visibleCard(ci*(game.players.length+1)+i)?'<span class="bj-dealt-card" style="--ci:'+((i*2)+ci+2)+'">'+card(c,!show)+'</span>':'').join('')+'</div><div class="bj-status">Hand '+(k+1)+' · '+(show?total(h.cards):'Hidden')+' · Bet '+h.bet+'</div>').join(''));seats.append(item)}arc.append(seats);
+ let info=document.createElement('div');info.className='message';info.textContent=dealVisual.shown<dealVisual.total?'Dealing cards one by one...':game.notice;felt.append(info);let roundInfo=document.createElement('p');roundInfo.className='small';roundInfo.textContent='Round '+game.round+' · '+game.phase+' · '+game.deck.length+' cards remaining';felt.append(roundInfo);el.append(felt);
+ if(game.phase==='playing'&&mine&&game.turn===s&&dealVisual.shown>=dealVisual.total){let h=mine.hands[game.handTurn],a=document.createElement('section');a.className='panel';a.innerHTML='<h3>Your turn · Hand '+(game.handTurn+1)+'</h3>';let controls=document.createElement('div');controls.className='row';controls.append(button('Hit',()=>send({type:'hit'})),button('Stand',()=>send({type:'stand'})),button('Double',()=>send({type:'double'}),h.cards.length!==2||h.cards.some(c=>c.r==='A')||mine.chips<h.bet),button('Split',()=>send({type:'split'}),h.cards.length!==2||v(h.cards[0])!==v(h.cards[1])||mine.chips<h.bet||mine.hands.length>=4||h.splitAce),button('Insurance',()=>send({type:'insurance'}),game.dealer[0]?.r!=='A'||!!mine.insurance||mine.chips<mine.bet/2,'secondary'));a.append(controls);el.append(a)}
+ if(canHost()){let controls=document.createElement('section');controls.className='panel';let row=document.createElement('div');row.className='row';row.append(button('Deal / Start round',()=>{start();sync()},game.phase!=='betting'||(online&&game.players.length<2)),button('Shuffle & next round',()=>{if(dealVisual.shuffling)return;dealVisual.shuffling=true;let felt=document.querySelector('.bj-felt');if(felt)felt.classList.add('bj-shuffling');let notice=document.querySelector('.bj-felt .message');if(notice)notice.textContent='Shuffling the four-deck shoe...';setTimeout(()=>{dealVisual.shuffling=false;next();sync()},1700)},game.phase!=='settled'||dealVisual.shuffling,'secondary'));controls.append(row);el.append(controls)}
+ let note=document.createElement('p');note.className='small';note.textContent='Online mode uses Supabase Realtime and host-controlled game state. This is a casual virtual-chip game, not a secure gambling platform. Room participants with technical access may inspect broadcast state.';el.append(note)}
+function countVal(c){return ['2','3','4','5','6'].includes(c.r)?1:['10','J','Q','K','A'].includes(c.r)?-1:0}
+function practiceDraw(){if(practice.last&&!practice.checked)return;if(!practice.deck.length){practice.answer='Shoe finished. Press Reset shoe to start again.';renderPractice();return}practice.last=practice.deck.pop();practice.count+=countVal(practice.last);practice.seen++;practice.answer=null;practice.checked=false;renderPractice()}
+function check(){if(!practice.last){practice.answer='Deal a card first.';renderPractice();return}if(practice.checked)return;let field=$('bjCountAnswer'),raw=field?field.value.trim():'';if(!/^-?\d+$/.test(raw)){practice.answer='Enter a whole number for the running count.';renderPractice();return}let x=Number(raw);if(!Number.isSafeInteger(x)){practice.answer='Enter a valid whole number.';renderPractice();return}practice.tries++;practice.checked=true;if(x===practice.count)practice.correct++;practice.answer=x===practice.count?'Correct! Running count: '+practice.count:'Incorrect. Correct running count: '+practice.count;renderPractice()}
+function renderPractice(){let el=$('bjContent');if(tab!=='count'||!el)return;let checked=!!practice.checked,remain=practice.deck.length;el.innerHTML='<section class="panel"><h2>Blackjack Card Counting Practice</h2><p><b>Hi-Lo:</b> 2–6 = +1, 7–9 = 0, 10/J/Q/K/A = −1. Practice with four decks (208 cards).</p><div class="bj-practice-table"><div class="bj-practice-shoe">🂠 <span>4-DECK SHOE</span></div><div class="bj-practice-card">'+(practice.last?card(practice.last):'<span class="bjcard">🂠</span>')+'</div><div class="bj-practice-help">'+(practice.last?(checked?'Answer checked. Deal the next card.':'What is the running count now?'):'Press Deal next card to begin.')+'</div></div><p>Cards dealt: <b>'+practice.seen+'</b> · Cards remaining: <b>'+remain+'</b> · Accuracy: <b>'+practice.correct+'/'+practice.tries+'</b></p><div class="row"><label for="bjCountAnswer">Your running count</label><input type="number" step="1" id="bjCountAnswer" placeholder="Enter count" '+(!practice.last||checked?'disabled':'')+'><button type="button" class="btn primary" id="bjCheck" '+(!practice.last||checked?'disabled':'')+'>Check answer</button><button type="button" class="btn secondary" id="bjNext" '+(practice.last&&!checked||!remain?'disabled':'')+'>Deal next card</button><button type="button" class="btn secondary" id="bjReset">Reset shoe</button></div><div id="bjFeedback" class="status" role="status" aria-live="polite">'+esc(practice.answer??'Deal a card, calculate the running count, then check your answer.')+'</div><p class="small">'+(checked?'True count: '+(remain?(practice.count/(remain/52)).toFixed(2):'End of shoe')+'. ':'True count is revealed after checking. ')+'Card counting does not guarantee winning.</p></section>';
+ $('bjCheck').onclick=check;$('bjNext').onclick=practiceDraw;$('bjReset').onclick=()=>{practice={deck:shoe(),count:0,seen:0,correct:0,tries:0,last:null,answer:null,checked:false};renderPractice()};let input=$('bjCountAnswer');if(input)input.onkeydown=e=>{if(e.key==='Enter')check()}}
+function activate(t){tab=t;let extra=$('bjContent');extra.classList.toggle('hidden',!['blackjack','count'].includes(t));if(t==='blackjack')render();if(t==='count')renderPractice();document.querySelectorAll('main.app > section.panel:not(#tabPanel), main.app > .stats, #extraTabs').forEach(x=>{if(['blackjack','count'].includes(t))x.classList.add('tabhide')});document.querySelectorAll('#gameTabs .tabbtn').forEach(b=>{if(['blackjack','count'].includes(t))b.className='btn tabbtn '+(b.dataset.tab===t?'primary':'secondary')})}
+function learnAddon(){let extra=$('extraTabs');if(!extra)return;let panel=document.createElement('section');panel.className='panel';panel.innerHTML='<h2>Learn to Play: More Games</h2><div class="row"><button class="btn secondary" id="learnBJ">Blackjack rules</button><button class="btn secondary" id="learnCount">Card counting</button><button class="btn secondary" id="learnFlas">Flas</button><button class="btn secondary" id="learnBlind">Blind Flas</button><button class="btn secondary" id="learnJut">Jut Patti</button></div><div class="tip" id="learnDetail" style="margin-top:10px">Select a game to see its rules.</div>';extra.append(panel);
+ let info={learnBJ:'Four decks. Ace counts 1 or 11, picture cards count 10. Aim for 21 without going over. Blackjack (first two cards Ace + 10-value) pays 3:2. Dealer stands on soft 17. Hit for a card, Stand to finish, Double for exactly one extra card (non-Ace two-card hands), Split equal-value cards; split Aces once and get one card each. Split 21 is not a natural Blackjack. Dealer Blackjack versus your Blackjack is a push. Insurance pays 2:1; Any Pairs pays 11:1.',learnCount:'Hi-Lo running count: 2–6 add 1, 7–9 add 0, 10/J/Q/K/A subtract 1. Count every exposed card. True count is running count divided by estimated decks remaining. Practise in the Card Count tab.',learnFlas:'Each player receives three cards. Rank hands: Triple, same-suit Run (Dabrun), mixed-suit Run, Flas (flush), then Top (high card). Highest hand wins.',learnBlind:'Three-card Flas with blind betting. Ante to join, bet without looking or see your cards and pay double the stake. Fold to leave the hand; Show compares remaining hands.',learnJut:'Each player holds seven cards. Draw from the pile or top discard, then discard one. Form three matching pairs and a Joker. The Joker rank is determined by the flipped card.'};Object.keys(info).forEach(id=>$(id).onclick=()=>{$('learnDetail').textContent=info[id]})}
+function init(){let tabs=$('gameTabs');if(!tabs)return;for(const [id,label] of [['blackjack','Blackjack'],['count','Card Count Blackjack']]){let b=document.createElement('button');b.className='btn secondary tabbtn';b.dataset.tab=id;b.textContent=label;b.addEventListener('click',()=>activate(id));tabs.append(b)}let style=document.createElement('style');style.textContent='.bjcard{display:inline-flex;align-items:center;justify-content:center;width:52px;height:72px;background:#fff;color:#111;border:2px solid #ddd;border-radius:8px;font-weight:bold;font-size:19px;margin:3px}.bjcard.red{color:#d11d30}@media(max-width:600px){.bjcard{width:40px;height:58px;font-size:15px}}';document.head.append(style);let content=document.createElement('div');content.id='bjContent';content.className='hidden';$('extraTabs').after(content);tabs.addEventListener('click',e=>{let b=e.target.closest('button[data-tab]');if(!b)return;if(!['blackjack','count'].includes(b.dataset.tab)){tab=b.dataset.tab;content.classList.add('hidden');if(tab==='learn')setTimeout(learnAddon,0)}} ,true);setMode(false)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{init();activate('blackjack')});else{init();activate('blackjack')};
+})();
+
+</script><script>
 (function(){'use strict';
-var SUPABASE_URL='https://hupdfmcfuseczukkjckh.supabase.co';
-var SUPABASE_ANON_KEY='sb_publishable_Je9u9TIhCIpg4liSnllmVA_eG3qWOQE';
-var SUITS=['♣','♦','♥','♠'],RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
-var V={'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14};
-var mode='computer',names=['You','Computer 1','Computer 2','Computer 3'];
-var hands=[[],[],[],[]],bids=[null,null,null,null],won=[0,0,0,0],totals=[0,0,0,0],scores=[[],[],[],[]],cards=[],played=[],voids=[{},{},{},{}];
-var round=1,trick=1,current=0,leader=0,phase='lobby',busy=false,bidTurn=0,stateVersion=0,drawCards=[null,null,null,null],drawDone=[false,false,false,false],finalDrawRanks=[null,null,null,null],originalLowest=0,lastBidder=0,bidOrder=[0,1,2,3],bidPos=0;
-var sb=null,ch=null,connected=false,isHost=false,hostId='',mySeat=-1,members=[],bots=[false,false,false,false],seatIds=['','','',''];
-var room='',myName='',createdRoom=false,myId='p-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),joinedAt=Date.now(),autoStartTimer=null,botTimer=null;
-var activeMainTab='callbreak',bfTimer=null,jpTimer=null;
-function E(x){return document.getElementById(x)}
-function safe4(a,factory){var out=Array.isArray(a)?a.slice(0,4):[];while(out.length<4)out.push(factory());return out}
-function normalise(){names=safe4(names,function(){return 'Seat '+(names.length+1)});hands=safe4(hands,function(){return []}).map(function(h){return Array.isArray(h)?h:[]});bids=safe4(bids,function(){return null});won=safe4(won,function(){return 0});totals=safe4(totals,function(){return 0});scores=safe4(scores,function(){return []}).map(function(s){return Array.isArray(s)?s:[]});cards=Array.isArray(cards)?cards:[];played=Array.isArray(played)?played:[];voids=safe4(voids,function(){return {}}).map(function(v){return v&&typeof v==='object'?v:{}});bots=safe4(bots,function(){return false});seatIds=safe4(seatIds,function(){return ''})}
-function red(c){return c&&(c.suit==='♥'||c.suit==='♦')}
-function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
-function deck(){var d=[];SUITS.forEach(function(s){RANKS.forEach(function(r){d.push({suit:s,rank:r})})});return shuffle(d)}
-function sortHand(h){h.sort(function(a,b){return SUITS.indexOf(a.suit)-SUITS.indexOf(b.suit)||V[a.rank]-V[b.rank]})}
-function isBot(s){return mode==='computer'?s!==0:!!bots[s]}
-function escapeHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-
-/* ================= CALL BREAK ================= */
-function deal(){if(mode==='online'&&!isHost)return;clearTimeout(botTimer);var d=deck();hands=[[],[],[],[]];for(var i=0;i<52;i++)hands[i%4].push(d[i]);hands.forEach(sortHand);bids=[null,null,null,null];won=[0,0,0,0];cards=[];played=[];voids=[{},{},{},{}];trick=1;leader=(round-1)%4;current=leader;phase=(round===1?'draw':'bidding');drawCards=[null,null,null,null];drawDone=[false,false,false,false];if(round===1){finalDrawRanks=[null,null,null,null]}else{lastBidder=(originalLowest+round-1)%4;bidOrder=[];for(var rs=1;rs<=3;rs++)bidOrder.push((lastBidder+rs)%4);bidOrder.push(lastBidder)}bidPos=0;bidTurn=bidOrder[0];current=bidTurn;busy=false;stateVersion++;render();broadcast();if(phase==='bidding')setTimeout(advanceBid,120)}
-function newGame(){if(mode==='online'&&!isHost)return;round=1;totals=[0,0,0,0];scores=[[],[],[],[]];deal()}
-function estimate(h){h=Array.isArray(h)?h:[];var n=0;h.forEach(function(c){if(c.suit==='♠')n+=V[c.rank]>=11?.9:V[c.rank]>=8?.5:.2;else if(c.rank==='A')n+=.8;else if(c.rank==='K')n+=.45});return Math.max(1,Math.min(8,Math.round(n)||1))}
-function advanceBid(){if(phase!=='bidding'||(mode==='online'&&!isHost))return;while(bidPos<4&&bids[bidOrder[bidPos]]!==null)bidPos++;if(bidPos>=4){phase='playing';current=leader;busy=false;stateVersion++;render();broadcast();continueTurn();return}bidTurn=bidOrder[bidPos];current=bidTurn;stateVersion++;render();broadcast();if(isBot(current)){var seat=current;botTimer=setTimeout(function(){if(phase!=='bidding'||current!==seat||bids[seat]!==null)return;bids[seat]=estimate(hands[seat]);bidPos++;advanceBid()},500)}}
-function submitBid(n){var s=mode==='computer'?0:mySeat;if(phase!=='bidding'||s<0||s!==current||bids[s]!==null)return;if(mode==='online'&&!isHost){sendAction({type:'bid',seat:s,bid:n});return}bids[s]=n;bidPos++;stateVersion++;broadcast();advanceBid()}
-function winning(arr){if(!Array.isArray(arr)||!arr.length)return null;var lead=arr[0].card.suit,b=arr[0];for(var i=1;i<arr.length;i++){var x=arr[i],xt=x.card.suit==='♠',bt=b.card.suit==='♠';if(xt&&!bt)b=x;else if(xt===bt&&x.card.suit===b.card.suit&&V[x.card.rank]>V[b.card.rank])b=x;else if(!xt&&!bt&&x.card.suit===lead&&b.card.suit!==lead)b=x}return b}
-function legal(s){
- normalise();
- var h=hands[s]||[];
- if(!cards.length)return h.slice();
- var lead=cards[0].card.suit;
- var same=h.filter(function(c){return c.suit===lead});
- var win=winning(cards);
- var winCard=win?win.card:cards[0].card;
- if(same.length){
-  if(winCard.suit===lead){
-   var higherLead=same.filter(function(c){return V[c.rank]>V[winCard.rank]});
-   if(higherLead.length)return higherLead;
-  }
-  return same;
- }
- var spades=h.filter(function(c){return c.suit==='♠'});
- if(spades.length){
-  if(winCard.suit==='♠'){
-   var higherSpades=spades.filter(function(c){return V[c.rank]>V[winCard.rank]});
-   return higherSpades.length?higherSpades:h.slice();
-  }
-  return spades;
- }
- return h.slice();
+const root=document.getElementById('extraTabs'),tabs=document.getElementById('gameTabs');
+const suits=['♠','♥','♦','♣'],ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const val=c=>ranks.indexOf(c.r)+2, red=c=>c.s==='♥'||c.s==='♦';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function deck(n=1){let a=[];for(let k=0;k<n;k++)for(let s of suits)for(let r of ranks)a.push({r,s});for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const face=c=>'<span class="cg-card '+(red(c)?'red':'')+'">'+esc(c.r+c.s)+'</span>';
+const back=()=>'<span class="cg-card cg-back">♠</span>';
+const btn=(label,fn,disabled=false)=>{let b=document.createElement('button');b.className='btn primary';b.textContent=label;b.disabled=disabled;b.onclick=fn;return b};
+function panel(title){root.innerHTML='';let p=document.createElement('section');p.className='panel';p.innerHTML='<h2>'+title+'</h2>';root.append(p);return p}
+function message(p,t){let d=document.createElement('div');d.className='message';d.textContent=t;p.append(d)}
+function row(p){let d=document.createElement('div');d.className='row';d.style.margin='12px 0';p.append(d);return d}
+let cb=null,fl=null,bl=null,jp=null,botTimer=null,active='';
+const onlineRooms={callbreak:null,flash:null,blind:null,jut:null};
+let gameMode={callbreak:'local',flash:'local',blind:'local',jut:'local'};
+const myId='card-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+function roomFor(){return onlineRooms[active]}
+function snapshot(t){return structuredClone(t==='callbreak'?cb:t==='flash'?fl:t==='blind'?bl:jp)}
+function installSnapshot(t,x){if(t==='callbreak')cb=x;else if(t==='flash')fl=x;else if(t==='blind')bl=x;else jp=x}
+function updateRoom(t){let r=onlineRooms[t];if(!r||!r.connected||!r.host)return;r.version++;r.channel.send({type:'broadcast',event:'state',payload:{version:r.version,game:snapshot(t)}})}
+function roomDispatch(t,act){let r=onlineRooms[t];if(!r||!r.connected)return false;if(!r.host){r.channel.send({type:'broadcast',event:'action',payload:{id:myId,action:act}});return true}return false}
+function roomUI(p,t){let box=document.createElement('div');box.className='cg-online-box';let r=onlineRooms[t],on=gameMode[t]==='online';let controls=row(box);controls.append(btn('Play locally',()=>{gameMode[t]='local';let x=onlineRooms[t];if(x?.channel)x.client.removeChannel(x.channel);onlineRooms[t]=null;choose(t)}));controls.append(btn('Online room',()=>{gameMode[t]='online';choose(t)}));if(!on){p.prepend(box);return}
+ let status=document.createElement('p');status.className='status';status.textContent=r?.connected?'Connected to '+r.code+' · '+r.members.length+' members':r?.connecting?'Connecting...':'Enter a name and room code. Online rooms need 2 human players. This version uses host-controlled gameplay.';
+ let fields=row(box);let name=document.createElement('input'),code=document.createElement('input');name.placeholder='Your name';name.maxLength=20;name.value=r?.name||'';code.placeholder='Room code';code.maxLength=16;code.value=r?.code||'';fields.append(name,code);
+ fields.append(btn('Create',()=>roomConnect(t,true,name.value,code.value),!!r?.connected));fields.append(btn('Join',()=>roomConnect(t,false,name.value,code.value),!!r?.connected));box.append(status);
+ if(r?.connected){let m=document.createElement('p');m.textContent='Members: '+r.members.map(x=>x.name).join(', ');box.append(m);if(r.host){let start=row(box);start.append(btn('Start / Reset online game',()=>{if(r.members.length<2){status.textContent='At least 2 humans required.';return}resetGame(t);updateRoom(t)},r.members.length<2))}}
+ p.prepend(box)
 }
-function play(index){var s=mode==='computer'?0:mySeat;if(phase!=='playing'||current!==s||busy||s<0||!hands[s]||!hands[s][index])return;var card=hands[s][index];if(mode==='online'&&!isHost){sendAction({type:'play',seat:s,card:card.rank+card.suit});return}applyPlay(s,index)}
-function applyPlay(s,index){normalise();if(phase!=='playing'||current!==s)return;var c=hands[s]&&hands[s][index];if(!c||legal(s).indexOf(c)<0)return;if(cards.length&&c.suit!==cards[0].card.suit)voids[s][cards[0].card.suit]=true;hands[s].splice(index,1);cards.push({player:s,card:c});played.push({suit:c.suit,rank:c.rank});current=(current+1)%4;stateVersion++;render();broadcast();if(cards.length===4){busy=true;setTimeout(finishTrick,700)}else continueTurn()}
-function botIndex(s){var l=legal(s).slice().sort(function(a,b){return (V[a.rank]+(a.suit==='♠'?20:0))-(V[b.rank]+(b.suit==='♠'?20:0))});if(!l.length)return -1;var needMore=won[s]<(Number(bids[s])||0);return hands[s].indexOf(needMore?l[l.length-1]:l[0])}
-function continueTurn(){if(phase!=='playing'||(mode==='online'&&!isHost))return;busy=false;render();broadcast();if(isBot(current)){var seat=current;busy=true;botTimer=setTimeout(function(){if(phase!=='playing'||current!==seat)return;var idx=botIndex(seat);if(idx>=0)applyPlay(seat,idx)},500)}}
-function finishTrick(){if(mode==='online'&&!isHost)return;var result=winning(cards);if(!result)return;var w=result.player;won[w]++;leader=w;current=w;stateVersion++;render();broadcast();setTimeout(function(){cards=[];trick++;busy=false;if(trick>13)finishRound();else{stateVersion++;render();broadcast();continueTurn()}},750)}
-function finishRound(){if(mode==='online'&&!isHost)return;phase=round>=4?'finished':'roundEnd';for(var p=0;p<4;p++){var call=Number(bids[p])||0,x=won[p]>=call?call+(won[p]-call)*.1:-call;scores[p].push(x);totals[p]+=x}stateVersion++;render();broadcast()}
-function nextRound(){if(mode==='online'&&!isHost)return;if(phase!=='roundEnd'||round>=4)return;round++;deal()}
-function remainingHtml(){normalise();if(mode==='online')return '<p class="small">The remaining-card tracker is turned off in online multiplayer. Play computer mode to practise with it.</p>';var s=mode==='computer'?0:mySeat;if(phase==='lobby')return '<p class="small">Cards appear here once a game is dealt.</p>';var gone={};played.forEach(function(c){gone[c.rank+c.suit]=1});cards.forEach(function(x){if(x&&x.card)gone[x.card.rank+x.card.suit]=1});if(s>=0&&hands[s])hands[s].forEach(function(c){gone[c.rank+c.suit]=1});var h='<p class="small">Cards NOT in your hand and NOT yet played. These are hidden in the three opponents\' hands.</p>',total=0;['♠','♥','♦','♣'].forEach(function(suit){var rem=RANKS.filter(function(r){return !gone[r+suit]}).reverse();total+=rem.length;h+='<div class="suitrow"><div class="suitlab">'+suit+' ('+rem.length+' left)</div><div class="miniCards" style="justify-content:flex-start;margin:0">'+(rem.length?rem.map(function(r){return '<span class="miniCard'+(suit==='♥'||suit==='♦'?' red':'')+'" style="padding:5px;min-width:36px">'+r+suit+'</span>'}).join(''):'<span class="small">none</span>')+'</div></div>'});h+='<p><b>'+total+'</b> unseen cards total.</p>';var vt='';for(var p=0;p<4;p++){if(p===s)continue;var vs=Object.keys(voids[p]||{});if(vs.length)vt+='<div class="pill" style="display:inline-block;margin:3px">'+escapeHtml(names[p])+' is out of '+vs.join(' ')+'</div>'}h+='<div><b>Known voids:</b> '+(vt||'<span class="small">none yet</span>')+'</div>';return h}
-function renderRemaining(){var el=E('remaining'),pn=E('remainingPanel');if(pn)pn.classList.toggle('hidden',mode==='online');if(el)el.innerHTML=mode==='online'?'':remainingHtml()}
-function render(){normalise();E('roundNo').textContent=round+' / 4';E('trickNo').textContent=Math.min(trick,13)+' / 13';E('leadSuit').textContent=cards.length&&cards[0]&&cards[0].card?cards[0].card.suit:'None';var pbox=E('players');pbox.innerHTML='';for(var p=0;p<4;p++){var d=document.createElement('div');d.className='player'+(phase==='playing'&&current===p?' active':'');var rankShown=(drawCards[p]&&drawCards[p].rank)||finalDrawRanks[p];d.innerHTML='<div>'+escapeHtml(names[p])+(rankShown?' <span style="color:#ffd76b">| Draw '+escapeHtml(rankShown)+'</span>':'')+'</div><strong>'+(bids[p]==null?'Call ?':'Call '+bids[p])+'</strong><div>Won '+won[p]+' | Cards '+hands[p].length+'</div>';pbox.appendChild(d)}var table=E('table');table.innerHTML='';for(var t=0;t<4;t++){var q=document.createElement('div');q.className='slot';q.textContent=names[t];cards.forEach(function(x){if(x&&x.player===t&&x.card){var c=document.createElement('div');c.className='played'+(red(x.card)?' red':'');c.textContent=x.card.rank+x.card.suit;q.appendChild(document.createElement('br'));q.appendChild(c)}});table.appendChild(q)}renderDraw();renderHand();renderScores();renderBid();renderRemaining();var human=mode==='computer'?0:mySeat,msg='';if(phase==='lobby')msg='Waiting in room...';else if(phase==='draw')msg='Draw one face-down card. Lowest card calls LAST.';else if(phase==='bidding')msg=(names[current]||'Player')+' is calling...';else if(phase==='playing')msg=current===human?'Your turn. Play a green card.':(names[current]||'Player')+' is playing...';else if(phase==='roundEnd')msg='Round '+round+' complete. ';else if(phase==='finished'){var bi=0;for(var k=1;k<4;k++)if(totals[k]>totals[bi])bi=k;msg='Game complete. Winner: '+names[bi]+' ('+Number(totals[bi]).toFixed(1)+'). '}E('message').textContent=msg;if(phase==='roundEnd'&&round<4&&(mode!=='online'||isHost)){var nb=document.createElement('button');nb.className='btn primary';nb.textContent='Start Round '+(round+1);nb.onclick=nextRound;E('message').appendChild(nb)}if(phase==='finished'&&(mode!=='online'||isHost)){var pb=document.createElement('button');pb.className='btn primary';pb.textContent='Play Again';pb.onclick=newGame;E('message').appendChild(pb)}}
-function requestDraw(){var s=mode==='computer'?0:mySeat;if(phase!=='draw'||s<0||drawDone[s])return;if(mode==='online'&&!isHost){sendAction({type:'draw',seat:s});return}applyDraw(s)}
-function applyDraw(s){if(phase!=='draw'||drawDone[s])return;drawCards[s]=deck()[0];drawDone[s]=true;stateVersion++;render();broadcast();finishDrawIfReady()}
-function finishDrawIfReady(){if(mode==='online'&&!isHost)return;for(var i=0;i<4;i++){if(isBot(i)&&!drawDone[i]){drawCards[i]=deck()[0];drawDone[i]=true}}for(var j=0;j<4;j++)if(!drawDone[j])return;
- var minRank=Math.min.apply(null,drawCards.map(function(c){return V[c.rank]}));
- var tied=[];for(var t=0;t<4;t++)if(V[drawCards[t].rank]===minRank)tied.push(t);
- if(tied.length>1){tied.forEach(function(seat){drawCards[seat]=null;drawDone[seat]=false});stateVersion++;render();broadcast();setTimeout(function(){finishDrawIfReady()},150);return}
- var low=tied[0];finalDrawRanks=drawCards.map(function(c){return c?c.rank:null});originalLowest=low;lastBidder=low;bidOrder=[];for(var step=1;step<=3;step++)bidOrder.push((low+step)%4);bidOrder.push(low);leader=bidOrder[0];bidPos=0;bidTurn=bidOrder[0];current=bidTurn;phase='bidding';stateVersion++;render();broadcast();setTimeout(advanceBid,300)}
-function renderDraw(){var panel=E('drawPanel'),a=E('drawArea'),m=E('drawMessage');if(!panel)return;if(phase!=='draw'){panel.classList.add('hidden');return}panel.classList.remove('hidden');a.innerHTML='';for(var p=0;p<4;p++){var d=document.createElement('div');d.className='player';var c=drawCards[p];d.innerHTML='<div>'+escapeHtml(names[p])+'</div>';var b=document.createElement('button');b.className=c?'card'+(red(c)?' red':''):'btn primary';b.textContent=c?c.rank+c.suit:((mode==='computer'?p===0:p===mySeat)?'DRAW':'Face down');b.disabled=!!c||!((mode==='computer'&&p===0)||(mode==='online'&&p===mySeat));if(!b.disabled)b.onclick=requestDraw;d.appendChild(document.createElement('br'));d.appendChild(b);a.appendChild(d)}m.textContent='Draw numbers appear beside room member names. If the LOWEST number is tied, only the tied players redraw. The lowest draw calls LAST in Round 1. The LAST caller then moves one seat clockwise/right each round.'}
-function renderHand(){var s=mode==='computer'?0:mySeat,a=E('hand');a.innerHTML='';if(s<0||!Array.isArray(hands[s])){a.textContent='Spectator view';return}var l=phase==='playing'&&current===s?legal(s):[];hands[s].forEach(function(c,i){var b=document.createElement('button');b.className='card'+(red(c)?' red':'')+(l.indexOf(c)>=0?' legal':'');b.textContent=c.rank+c.suit;b.disabled=phase!=='playing'||current!==s||busy||l.indexOf(c)<0;b.onclick=function(){play(i)};a.appendChild(b)})}
-function renderBid(){var panel=E('bidPanel'),a=E('bidButtons');a.innerHTML='';var s=mode==='computer'?0:mySeat;if(phase!=='bidding'||s<0||s!==current||bids[s]!==null){panel.classList.add('hidden');return}panel.classList.remove('hidden');E('bidInstruction').textContent='Choose your call. Round '+round+' order: '+bidOrder.map(function(x){return names[x]}).join(' → ')+'. '+names[lastBidder]+' calls LAST this round. Suggested call from your hand: '+estimate(hands[s])+'.';for(var i=1;i<=8;i++){var b=document.createElement('button');b.className='btn primary';b.textContent=i;b.onclick=(function(n){return function(){submitBid(n)}})(i);a.appendChild(b)}}
-function renderScores(){var h='<table class="score"><tr><th>Player</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>Total</th></tr>';for(var p=0;p<4;p++){h+='<tr><td>'+escapeHtml(names[p])+'</td>';for(var r=0;r<4;r++)h+='<td>'+(scores[p][r]===undefined?'-':Number(scores[p][r]).toFixed(1))+'</td>';h+='<td>'+Number(totals[p]||0).toFixed(1)+'</td></tr>'}E('scoreBoard').innerHTML=h+'</table>'}
-
-/* ================= TABS ================= */
-function showMainTab(tab){
- activeMainTab=tab;if(GM.blind.mode==='local')clearTimeout(bfTimer);if(GM.jut.mode==='local')clearTimeout(jpTimer);
- document.querySelectorAll('.tabbtn').forEach(function(b){b.className='btn tabbtn '+(b.dataset.tab===tab?'primary':'secondary')});
- var callPanels=document.querySelectorAll('main.app > section.panel:not(#tabPanel), main.app > .stats');
- var extra=E('extraTabs');
- if(tab==='callbreak'){callPanels.forEach(function(x){x.classList.remove('tabhide')});extra.innerHTML='';render();return}
- callPanels.forEach(function(x){x.classList.add('tabhide')});
- if(tab==='learn')renderLearn();else if(tab==='flash')renderFlas();else if(tab==='blind'){renderBlind();gDrive('blind')}else{renderJut();gDrive('jut')}
-}
-function renderLearn(){
- var s=mode==='computer'?0:mySeat,est='';
- if(s>=0&&hands[s]&&hands[s].length&&phase!=='lobby')est='<p class="tip">Quick read of your current hand: about <b>'+estimate(hands[s])+'</b> trick(s) look realistic.</p>';
- E('extraTabs').innerHTML='<section class="panel"><h2>Learn to Play Call Break</h2>'+
- '<div class="learn-grid"><div class="tip"><h3>Core rules</h3><ul><li>4 players, 13 cards each, 4 rounds. ♠ is always trump.</li><li>Each player <b>calls</b> (bids) how many tricks they will win.</li><li><b>Follow the lead suit first.</b> If ♦ is led and you hold ♦, you must play ♦ and beat the current winner if you can.</li><li>No lead suit? If no ♠ has been played, you must play a ♠ if you hold one. If a ♠ is already winning, you must beat it with a higher ♠; if you only hold smaller ♠, you may play any card.</li><li>Neither lead suit nor ♠? Discard anything.</li><li>Score: hit your call = call + 0.1 per extra trick. Miss it = minus your call.</li></ul></div>'+
- '<div class="tip"><h3>Expert tips</h3><ul><li><b>Count the spades.</b> There are 13. Once A♠ K♠ Q♠ are gone, small spades become strong.</li><li><b>Count every suit.</b> Each suit has 13 cards: subtract your hand and everything played to see what is still out.</li><li><b>Watch for voids.</b> If a player does not follow suit, they are empty in that suit and can trump it for the rest of the round.</li><li><b>Call honestly.</b> Count sure tricks: A♠, K♠, other aces, supported kings. Add a half for long spade holdings, then round down.</li><li><b>Stop winning once you reach your call.</b> Extra tricks are only worth 0.1 each, and overreaching can wreck your plan.</li><li><b>Lead your long, safe suit early</b> while opponents still hold cards of it; avoid leading a suit where you are void unless you need to trump.</li><li><b>Keep a low spade in reserve</b> for the late tricks when others run out of a suit.</li><li><b>Play low when you cannot win;</b> save your high cards for tricks you can win.</li><li><b>Track the last caller.</b> They see everyone else\'s call, so expect them to fit their bid to the leftover tricks.</li></ul></div></div>'+est+
- (mode==='online'?'':'<h3>Remaining-card tracker</h3><div class="tip">'+remainingHtml()+'</div>'+
- '<div class="row" style="margin-top:10px"><button class="btn primary" id="learnRefresh">Refresh tracker</button></div>'+
- '<h3>How to use the tracker</h3><div class="tip">Start of the round: 13 of each suit exist. Your own cards come off the list immediately. Every card played comes off too. Example: you hold 4♠ and three other spades have been played &rarr; the tracker shows the remaining spades are all in your opponents\' hands. With <i>n</i> cards unseen of a suit and 3 opponents, you can estimate who is likely to hold the high ones, and use the void list to see who can trump.</div>')+'</section>';
- if(E('learnRefresh'))E('learnRefresh').onclick=renderLearn;
+function resetGame(t){if(t==='callbreak'){cb=null;newCB()}else if(t==='flash')newFl();else if(t==='blind')newBl();else newJp();renderGame(t)}
+function renderGame(t){if(active!==t)return;if(t==='callbreak')renderCB();else if(t==='flash')renderFl();else if(t==='blind')renderBl();else renderJp()}
+function roomConnect(t,create,name,code){name=name.trim().slice(0,20);code=code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,16);if(!name||!code||!window.supabase){alert('Enter a name and room code. Internet and Supabase are required.');return}
+ let r={name,code,connected:false,connecting:true,host:!!create,members:[],version:0,client:window.supabase.createClient('https://hupdfmcfuseczukkjckh.supabase.co','sb_publishable_Je9u9TIhCIpg4liSnllmVA_eG3qWOQE')};onlineRooms[t]=r;
+ r.channel=r.client.channel('royal-'+t+'-'+code,{config:{broadcast:{self:false},presence:{key:myId}}});
+ r.channel.on('presence',{event:'sync'},()=>{let m=Object.values(r.channel.presenceState()).flat(),unique=new Map(m.map(x=>[x.id,x]));r.members=[...unique.values()].sort((a,b)=>a.joined-b.joined);r.host=(r.members.find(x=>x.creator)||r.members[0])?.id===myId;if(r.host)updateRoom(t);else r.channel.send({type:'broadcast',event:'request',payload:{id:myId}});renderGame(t)});
+ r.channel.on('broadcast',{event:'state'},e=>{if(r.host||!e.payload||e.payload.version<=r.version)return;r.version=e.payload.version;installSnapshot(t,e.payload.game);renderGame(t)});
+ r.channel.on('broadcast',{event:'request'},()=>{if(r.host)updateRoom(t)});
+ r.channel.on('broadcast',{event:'action'},e=>{if(!r.host||!r.members.some(x=>x.id===e.payload?.id))return;let a=e.payload.action;if(t==='blind'&&a.kind==='act')blAct(a.value);else if(t==='callbreak'&&a.kind==='play')cbPlay(0,a.index);else if(t==='flash'&&a.kind==='reveal'){fl.shown[fl.turn]=true;fl.turn++;if(fl.turn===4)fl.done=true;renderFl()}updateRoom(t)});
+ r.channel.subscribe(async x=>{if(x==='SUBSCRIBED'){r.connected=true;r.connecting=false;await r.channel.track({id:myId,name,joined:Date.now(),creator:!!create});renderGame(t);if(!create)setTimeout(()=>r.channel.send({type:'broadcast',event:'request',payload:{id:myId}}),350)}else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(x)){r.connected=false;r.connecting=false;renderGame(t)}});renderGame(t)
 }
 
-/* ================= FLAS ================= */
-function seqKey(hand){var vals=hand.map(function(c){return V[c.rank]}).sort(function(a,b){return a-b});if(vals[0]===2&&vals[1]===3&&vals[2]===14)return 13.5;if(vals[1]===vals[0]+1&&vals[2]===vals[1]+1)return vals[2];return 0}
-var SUITFLAS={'♦':'Itta Flas ♦','♥':'Love love love ♥','♣':'Chede flas ♣','♠':'Bhote Flas ♠'};
-function flashScore(h){var sameRank=h.every(function(c){return c.rank===h[0].rank}),sameSuit=h.every(function(c){return c.suit===h[0].suit}),run=seqKey(h),desc=h.map(function(c){return V[c.rank]}).sort(function(a,b){return b-a});
- if(sameRank)return{cat:5,name:'Triple / Thiral',key:[V[h[0].rank]]};
- if(sameSuit&&run)return{cat:4,name:'Dabrun (same-suit run)',key:[run]};
- if(run)return{cat:3,name:'Run',key:[run]};
- if(sameSuit)return{cat:2,name:SUITFLAS[h[0].suit],key:desc};
- return{cat:1,name:'Top',key:desc}}
-function topRanks(h){return h.slice().sort(function(a,b){return V[b.rank]-V[a.rank]}).map(function(c){return c.rank})}
-function flashLabel(h,all){var sc=flashScore(h);if(sc.cat>2)return sc.name;var rs=topRanks(h),peers=all.filter(function(o){return o!==h&&flashScore(o).cat===sc.cat}),n=1;while(n<3&&peers.some(function(o){return topRanks(o).slice(0,n).join('-')===rs.slice(0,n).join('-')}))n++;return sc.name+' '+rs.slice(0,n).join('-')}
-function privLabel(h){if(h.length<3)return h.length+' / 3 cards';var sc=flashScore(h);return sc.cat<=2?sc.name+' '+topRanks(h).join('-'):sc.name}
-function cmpFlash(a,b){var A=flashScore(a),B=flashScore(b);if(A.cat!==B.cat)return A.cat-B.cat;for(var i=0;i<Math.max(A.key.length,B.key.length);i++){var d=(A.key[i]||0)-(B.key[i]||0);if(d)return d}return 0}
-function sortDesc(h){h.sort(function(a,b){return V[b.rank]-V[a.rank]||SUITS.indexOf(a.suit)-SUITS.indexOf(b.suit)})}
-function cardsHtml(h,hide){return '<div class="miniCards">'+h.map(function(c){return hide?'<span class="miniCard back">?</span>':'<span class="miniCard'+(red(c)?' red':'')+'">'+c.rank+c.suit+'</span>'}).join('')+'</div>'}
-var RANKGUIDE='<div class="ranklist"><div class="rankrow"><b>1. Triple / Thiral</b>: three of a kind: AAA is highest, then KKK, QQQ ... 222.</div><div class="rankrow"><b>2. Dabrun</b>: a 3-card run in the <i>same suit</i>, e.g. A♦ K♦ Q♦, A♣ 2♣ 3♣, 10♠ J♠ Q♠. Highest to lowest: A-K-Q, A-2-3, K-Q-J ... 4-3-2.</div><div class="rankrow"><b>3. Run</b>: a 3-card run in mixed suits, e.g. A-Q-K, A-2-3, J-Q-K.</div><div class="rankrow"><b>4. Flas</b>: 3 cards of the same suit that are not a run. Named by suit: ♦ Diamond = <b>Itta Flas</b>, ♥ Heart = <b>Love love love</b>, ♣ Club = <b>Chede flas</b>, ♠ Spade = <b>Bhote Flas</b>.</div><div class="rankrow"><b>5. Top</b>: anything else. Compare the highest card first. Only if two players share it, the second card is compared (and shown), and only if those also match, the third.</div></div>';
-function decksFor(c){return Math.max(1,Math.ceil(c/52))}
-function multiDeck(k){var d=[];for(var i=0;i<k;i++)d=d.concat(deck());return shuffle(d)}
-function esc(v){return escapeHtml(v)}
-/* shared: starter draw (lowest card decides the order) */
-function nSelect(id,n,max){var h='<select id="'+id+'" style="padding:10px;border-radius:8px;border:0">';for(var k=2;k<=max;k++)h+='<option value="'+k+'"'+(k===n?' selected':'')+'>'+k+' players</option>';return h+'</select>'}
-function sdDraw(sd,who){var held={};for(var i=0;i<sd.n;i++)if((!who||who.indexOf(i)<0)&&sd.cards[i])held[sd.cards[i].rank+sd.cards[i].suit]=1;var d=deck().filter(function(c){return !held[c.rank+c.suit]}),k=0;for(var j=0;j<sd.n;j++)if(!who||who.indexOf(j)>=0){sd.cards[j]=d[k++];sd.show[j]=false}sd.tied=[]}
-function sdNew(n){var pool=[];for(var i=0;i<n;i++)pool.push(i);var sd={n:n,cards:[],show:[],low:-1,tied:[],pool:pool};sdDraw(sd,null);return sd}
-function sdFlip(sd){for(var i=0;i<sd.n;i++)sd.show[i]=true;var min=Math.min.apply(null,sd.pool.map(function(i){return V[sd.cards[i].rank]}));var tied=sd.pool.filter(function(i){return V[sd.cards[i].rank]===min});if(tied.length>1)sd.tied=tied;else{sd.low=tied[0];sd.tied=[]}}
-function sdRedraw(sd){sd.pool=sd.tied.slice();sdDraw(sd,sd.pool)}
-function sdHtml(sd,nm){var h='<div class="players" style="margin-top:12px">';for(var i=0;i<sd.n;i++)h+='<div class="player'+(sd.low===i?' win':'')+(sd.tied.indexOf(i)>=0?' active':'')+'"><b>'+esc(nm(i))+'</b>'+cardsHtml([sd.cards[i]],!sd.show[i])+'</div>';return h+'</div>'}
-function sdHidden(sd){return sd.show.some(function(x){return !x})}
-function sdControls(sd,nm,idp){var h='',msg;if(sd.low>=0)return {html:'',msg:nm(sd.low)+' drew the lowest card.'};if(sdHidden(sd)){h='<button class="btn primary" id="'+idp+'Flip">Flip starter cards</button>';msg='Everyone drew a face-down card. The lowest card decides the order: that player shows/acts LAST.'}else{h='<button class="btn primary" id="'+idp+'Redraw">Redraw tied players</button>';msg='Tie for lowest: '+sd.tied.map(nm).join(', ')+'. Only they draw again.'}return {html:h,msg:msg}}
-function orderList(start,n){var o=[];for(var k=0;k<n;k++)o.push((start+k)%n);return o}
-function startIdx(sd,round,n){return (sd.low+1+(round-1))%n}
-
-/* ================= SHARED ONLINE ROOMS (Flas / Blind Flas / Jut Patti) ================= */
-var SB2=null,fl=null,bf=null,jp=null;
-var GM={
- flas:{key:'flas',tab:'flash',mode:'local',R:null,name:'',code:'',status:'Enter your name and a room code.',stK:'',max:40,per:3,ver:0},
- blind:{key:'blind',tab:'blind',mode:'local',R:null,name:'',code:'',status:'Enter your name and a room code.',stK:'',max:40,per:3,ver:0},
- jut:{key:'jut',tab:'jut',mode:'local',R:null,name:'',code:'',status:'Enter your name and a room code.',stK:'',max:20,per:7,ver:0}
-};
-function gGet(g){return g==='flas'?fl:(g==='blind'?bf:jp)}
-function gSet(g,v){if(g==='flas')fl=v;else if(g==='blind')bf=v;else jp=v}
-function gRender(g){if(g==='flas')renderFlas();else if(g==='blind')renderBlind();else renderJut()}
-function gDrive(g){var M=GM[g];if(M.mode==='online'&&!(M.R&&M.R.isHost))return;if(g==='blind')bfSchedule();else if(g==='jut')jpSchedule()}
-function gView(g){var s=gGet(g);if(!s)return null;if(g==='flas')return Object.assign({},s,{deck:[]});if(g==='jut')return Object.assign({},s,{pile:[]});return s}
-function gBroadcast(g){var M=GM[g],R=M.R;if(M.mode!=='online'||!R||!R.connected||!R.isHost||!gGet(g))return;M.ver++;R.ch.send({type:'broadcast',event:'state',payload:{v:M.ver,s:gView(g)}})}
-function changed(g){if(activeMainTab===GM[g].tab)gRender(g);gBroadcast(g);gDrive(g)}
-function isPresent(g,id){var R=GM[g].R;return !!(R&&R.members.some(function(m){return m.id===id}))}
-function setSt(g,t,k){var M=GM[g];M.status=t;M.stK=k||'';var el=E(g+'Status');if(el){el.textContent=t;el.className='status'+(k?' '+k:'')}}
-function reqState(g){var R=GM[g].R;if(R&&R.connected&&!R.isHost)R.ch.send({type:'broadcast',event:'request',payload:{sender:myId}})}
-function roomSync(g){var M=GM[g],R=M.R;if(!R||!R.ch)return;var ps=R.ch.presenceState(),u={};Object.keys(ps).forEach(function(k){ps[k].forEach(function(m){if(m&&m.id&&!u[m.id])u[m.id]=m})});R.members=Object.keys(u).map(function(k){return u[k]}).sort(function(a,b){return (a.joined||0)-(b.joined||0)||String(a.id).localeCompare(String(b.id))});var cm=R.members.find(function(m){return m.creator===true});R.hostId=cm?cm.id:(R.members.length?R.members[0].id:'');R.isHost=R.hostId===myId;updateLobby(g);var st=gGet(g);if(R.isHost){if(st&&st.online){gBroadcast(g);gDrive(g);if(activeMainTab===M.tab)gRender(g)}}else if(!st||!st.online)reqState(g)}
-function roomState(g,pl){var M=GM[g];if(M.mode!=='online'||(M.R&&M.R.isHost))return;if(!pl||!pl.s||pl.v<=M.ver)return;M.ver=pl.v;gSet(g,pl.s);if(activeMainTab===M.tab)gRender(g)}
-function roomAction(g,a){var M=GM[g];if(!M.R||!M.R.isHost||!a||!a.sender)return;var s=gGet(g);if(!s||!s.online)return;var seat=s.seatIds.indexOf(a.sender);if(seat<0)return;gApply(g,a,seat,false)}
-function roomConnect(g,create){
- var M=GM[g],name=M.name.trim(),code=M.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'');
- if(!name||!code){setSt(g,'Enter your name and room code.','error');return}
- if(!window.supabase){setSt(g,'Supabase library failed to load.','error');return}
- if(M.R&&M.R.connected){setSt(g,'Already connected. Switch to computers and back to change room.','error');return}
- if(!SB2)SB2=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- var R={ch:null,connected:false,isHost:false,hostId:'',members:[],created:!!create,joined:Date.now()};
- M.R=R;M.ver=0;setSt(g,'Connecting...','');
- R.ch=SB2.channel(M.key+'-'+code,{config:{broadcast:{self:false},presence:{key:myId}}});
- R.ch.on('presence',{event:'sync'},function(){roomSync(g)});
- R.ch.on('broadcast',{event:'state'},function(m){roomState(g,m.payload)});
- R.ch.on('broadcast',{event:'action'},function(m){roomAction(g,m.payload)});
- R.ch.on('broadcast',{event:'request'},function(){if(R.isHost)gBroadcast(g)});
- R.ch.subscribe(async function(s){if(s==='SUBSCRIBED'){R.connected=true;await R.ch.track({id:myId,name:name.slice(0,20),joined:R.joined,creator:R.created});setSt(g,'Connected to room '+code+'.','ok');setTimeout(function(){reqState(g)},300);setTimeout(function(){reqState(g)},1200)}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){R.connected=false;setSt(g,'Connection: '+s,'error')}});
-}
-function gStart(g){var M=GM[g],R=M.R;if(!R||!R.isHost)return;var mem=R.members.slice(0,M.max);if(mem.length<2)return;var opt={online:true,seatIds:mem.map(function(m){return m.id}),names:mem.map(function(m){return String(m.name||'Player').slice(0,20)})};if(g==='flas')flInit(mem.length,opt);else if(g==='blind')bfInit(mem.length,opt);else jpNew(mem.length,opt);changed(g)}
-function setGMode(g,m){var M=GM[g];if(M.mode===m)return;if(M.R&&M.R.ch&&SB2){try{SB2.removeChannel(M.R.ch)}catch(e){}}M.R=null;M.mode=m;M.ver=0;if(g==='blind')clearTimeout(bfTimer);if(g==='jut')clearTimeout(jpTimer);gSet(g,null);setSt(g,'Enter your name and a room code.','');gRender(g)}
-function lobbyHtml(g){var M=GM[g],on=M.mode==='online';
- var h='<div class="row" style="margin-bottom:10px"><button class="btn mode'+(on?'':' active')+'" id="'+g+'ModeL">Play with computers</button><button class="btn mode'+(on?' active':'')+'" id="'+g+'ModeO">Online room</button></div>';
- if(on)h+='<div class="row"><input id="'+g+'Name" maxlength="20" placeholder="Your name" value="'+esc(M.name)+'"><input id="'+g+'Code" maxlength="16" placeholder="Room code" value="'+esc(M.code)+'"><button class="btn primary" id="'+g+'Create">Create Room</button><button class="btn secondary" id="'+g+'Join">Join Room</button></div><div id="'+g+'Status" class="status'+(M.stK?' '+M.stK:'')+'">'+esc(M.status)+'</div><div class="status">Humans only online: 2 or more players, up to '+M.max+', '+M.per+' cards each'+(g==='jut'?' (7 players per 52-card deck)':' (17 players per 52-card deck)')+'. More 52-card decks are added automatically when needed. The host starts the game.</div><h4>Room members</h4><div class="people" id="'+g+'People"></div><div class="row" style="margin-top:8px"><button class="btn primary hidden" id="'+g+'Start"></button></div>';
- return h}
-function updateLobby(g){var M=GM[g],R=M.R,p=E(g+'People');if(!p)return;p.innerHTML='';var st=gGet(g);
- if(!R||!R.connected)p.innerHTML='<span class="pill">Not connected</span>';
- else R.members.forEach(function(m,i){var seat=(st&&st.online)?st.seatIds.indexOf(m.id):-1;var sp=document.createElement('span');sp.className='pill';sp.textContent=m.name+(m.id===R.hostId?' (host)':'')+((st&&st.online)?(seat>=0?' - Seat '+(seat+1):' - Spectator'):(i<M.max?'':' - Spectator'));p.appendChild(sp)});
- var b=E(g+'Start');if(b){var n=R?Math.min(R.members.length,M.max):0;if(R&&R.connected&&R.isHost&&n>=2){var dn=decksFor(n*M.per+(g==='jut'?1:0));b.classList.remove('hidden');b.textContent=((st&&st.online)?'Start NEW game with ':'Start game with ')+n+' players ('+dn+' deck'+(dn>1?'s':'')+')'}else b.classList.add('hidden')}}
-function bindLobby(g){var M=GM[g];E(g+'ModeL').onclick=function(){setGMode(g,'local')};E(g+'ModeO').onclick=function(){setGMode(g,'online')};if(M.mode!=='online')return;E(g+'Name').oninput=function(){M.name=this.value};E(g+'Code').oninput=function(){M.code=this.value};E(g+'Create').onclick=function(){roomConnect(g,true)};E(g+'Join').onclick=function(){roomConnect(g,false)};E(g+'Start').onclick=function(){gStart(g)};updateLobby(g)}
-function gApply(g,a,seat,fromHost){if(!gGet(g))return;if(g==='flas')flApply(a,seat,fromHost);else if(g==='blind')bfApply(a,seat,fromHost);else jpApply(a,seat,fromHost);changed(g)}
-function doAct(g,a){var M=GM[g],s=gGet(g);if(!s)return;if(s.online){var R=M.R;if(!R||!R.connected)return;if(!R.isHost){R.ch.send({type:'broadcast',event:'action',payload:Object.assign({sender:myId},a)});return}gApply(g,a,s.seatIds.indexOf(myId),true)}else gApply(g,a,0,true)}
-function waitingCard(g,extra){return '<section class="panel"><h2>'+({flas:'Flas',blind:'Blind Flas',jut:'Jut Patti'})[g]+'</h2>'+lobbyHtml(g)+'<p class="small">Create or join a room. When 2 or more people are in, the host presses Start.</p>'+(extra||'')+'</section>'}
-
-/* ---- Flas ---- */
-function flNm(i){return (fl&&fl.names[i])||('Player '+(i+1))}
-function flInit(n,opt){opt=opt||{};var nm=[];for(var i=0;i<n;i++)nm.push(opt.names?opt.names[i]:'Player '+(i+1));fl={n:n,online:!!opt.online,seatIds:opt.seatIds||[],names:nm,sd:sdNew(n),round:1,phase:'starter',deck:[],hands:[],dealt:0,rev:[],revIdx:0}}
-function flMe(){return fl.online?fl.seatIds.indexOf(myId):0}
-function flRound(){var n=fl.n;fl.deck=multiDeck(decksFor(n*3)).slice(0,n*3);fl.hands=[];fl.rev=[];for(var i=0;i<n;i++){fl.hands.push([]);fl.rev.push(false)}fl.dealt=0;fl.revIdx=0;fl.phase='deal'}
-function flGive(t){fl.hands[t].push(fl.deck[fl.dealt]);fl.dealt++;if(fl.dealt>=fl.n*3){fl.hands.forEach(sortDesc);fl.phase='reveal'}}
-function flUnder(){for(var i=0;i<fl.n;i++)if(fl.hands[i].length<3)return i;return 0}
-function flApply(a,seat,fromHost){
- var n=fl.n,ctl={flip:1,redraw:1,deal:1,dealAll:1,next:1,showFor:1,'new':1};
- if(ctl[a.type]&&!fromHost)return;
- if(a.type==='new'){if(fl.online)gStart('flas');else flInit(n);return}
- if(a.type==='flip'&&fl.phase==='starter'&&fl.sd.low<0&&sdHidden(fl.sd))sdFlip(fl.sd);
- else if(a.type==='redraw'&&fl.phase==='starter'&&fl.sd.tied.length>1)sdRedraw(fl.sd);
- else if(a.type==='deal'&&fl.phase==='starter'&&fl.sd.low>=0)flRound();
- else if(a.type==='draw'&&fl.phase==='deal'){var t=fl.online?seat:fl.dealt%n;if(t>=0&&fl.hands[t].length<3)flGive(t)}
- else if(a.type==='dealAll'&&fl.phase==='deal'){while(fl.phase==='deal')flGive(fl.online?flUnder():fl.dealt%n)}
- else if((a.type==='show'||a.type==='showFor')&&fl.phase==='reveal'){var o=orderList(startIdx(fl.sd,fl.round,n),n),tg=o[fl.revIdx];if(a.type==='showFor'||!fl.online||seat===tg){fl.rev[tg]=true;fl.revIdx++;if(fl.revIdx>=n)fl.phase='done'}}
- else if(a.type==='next'&&fl.phase==='done'){fl.round++;flRound()}
-}
-function flDo(a){doAct('flas',a)}
-function renderFlas(){
- var M=GM.flas;
- if(M.mode==='local'&&(!fl||fl.online))flInit(4);
- if(M.mode==='online'&&(!fl||!fl.online)){E('extraTabs').innerHTML=waitingCard('flas','<div style="margin-top:10px">'+RANKGUIDE+'</div>');bindLobby('flas');return}
- var n=fl.n,sd=fl.sd,me=flMe(),isH=!fl.online||!!(M.R&&M.R.isHost),msg='',btns='',h='<section class="panel"><h2>Flas</h2>'+lobbyHtml('flas');
- if(!fl.online)h+='<div class="row"><span>Players:</span>'+nSelect('flN',n,40)+'<span class="small">52 cards / 3 each = 17 players per deck; more decks are added automatically ('+decksFor(n*3)+' in play)</span></div>';
- else h+='<p class="small">'+n+' players, '+decksFor(n*3)+' deck(s) in play.'+(me<0?' You are watching.':' You can see your own cards; others stay face down until their turn to show.')+'</p>';
- h+='<div style="margin-top:10px">'+RANKGUIDE+'</div>';
- if(fl.phase==='starter'){
-  var sc=sdControls(sd,flNm,'fs');h+=sdHtml(sd,flNm);msg=sc.msg;btns=isH?sc.html:'';
-  if(sd.low>=0){msg+=' Round 1 show order: '+orderList(startIdx(sd,1,n),n).map(flNm).join(' → ')+' ('+flNm(sd.low)+' shows last).';btns=isH?'<button class="btn primary" id="fsDeal">Start dealing</button>':''}
-  if(!isH)msg+=' Waiting for the host.';
- }else{
-  var o=orderList(startIdx(sd,fl.round,n),n),revHands=[],best=[],done=fl.phase==='done';
-  for(var i=0;i<n;i++)if(fl.rev[i])revHands.push(fl.hands[i]);
-  if(done){best=[0];for(var j=1;j<n;j++){var c=cmpFlash(fl.hands[j],fl.hands[best[0]]);if(c>0)best=[j];else if(c===0)best.push(j)}}
-  h+='<p class="small" style="margin-top:10px">Round '+fl.round+'. Show order: '+esc(o.map(flNm).join(' → '))+' ('+esc(flNm(o[n-1]))+' shows last).</p>';
-  var canDraw=fl.online?(me>=0&&fl.hands[me].length<3):true;
-  if(fl.phase==='deal')h+='<div class="row" style="justify-content:center"><button class="card" id="fDeckBtn" style="background:#2b4c9b;color:#fff"'+(canDraw?'':' disabled')+'>DECK<br><span style="font-size:12px">'+(n*3-fl.dealt)+' left</span></button>'+(isH?'<button class="btn secondary" id="fDealAll">Deal all remaining</button>':'')+'</div>';
-  h+='<div class="players" style="margin-top:12px">';
-  for(var p=0;p<n;p++){var hp=fl.hands[p],vis=fl.rev[p]||(fl.online&&p===me),lab=fl.rev[p]?flashLabel(hp,revHands):(vis?privLabel(hp):hp.length+' / 3 cards');h+='<div class="player'+(done&&best.indexOf(p)>=0?' win':'')+((fl.phase==='reveal'&&o[fl.revIdx]===p)||(fl.phase==='deal'&&!fl.online&&fl.dealt%n===p)?' active':'')+'"><b>'+esc(flNm(p))+'</b>'+(hp.length?cardsHtml(hp,!vis):'<div class="miniCards"><span class="small">no cards yet</span></div>')+'<div>'+esc(lab)+'</div></div>'}
-  h+='</div>';
-  if(fl.phase==='deal')msg=fl.online?(me>=0?'Click the deck to draw your cards ('+fl.hands[me].length+'/3).':'Players are drawing their cards...'):'Click the deck: next face-down card goes to '+flNm(fl.dealt%n);
-  else if(fl.phase==='reveal'){var tg=o[fl.revIdx];msg='Next to show: '+flNm(tg);if(!fl.online)btns='<button class="btn primary" id="fShow">Show '+esc(flNm(tg))+' cards</button>';else{if(tg===me)btns+='<button class="btn primary" id="fShow">Show my cards</button>';if(isH&&tg!==me)btns+='<button class="btn secondary" id="fShowFor">Show '+esc(flNm(tg))+' cards (host)</button>'}}
-  else{msg=best.length>1?'Tie between '+best.map(flNm).join(' & ')+' with '+flashLabel(fl.hands[best[0]],fl.hands):flNm(best[0])+' wins with '+flashLabel(fl.hands[best[0]],fl.hands);if(isH)btns='<button class="btn primary" id="fNext">Next round (order shifts)</button>'}
- }
- h+='<div class="message">'+esc(msg)+'</div><div class="row" style="margin-top:12px">'+btns+(isH?'<button class="btn secondary" id="fNew">New game (redraw starter)</button>':'')+'</div></section>';
- E('extraTabs').innerHTML=h;
- bindLobby('flas');
- if(E('flN'))E('flN').onchange=function(){flInit(+this.value);renderFlas()};
- var bind=function(id,t){if(E(id))E(id).onclick=function(){flDo({type:t})}};
- bind('fNew','new');bind('fsFlip','flip');bind('fsRedraw','redraw');bind('fsDeal','deal');bind('fDeckBtn','draw');bind('fDealAll','dealAll');bind('fShow','show');bind('fShowFor','showFor');bind('fNext','next');
-}
-
-/* ---- Blind Flas ---- */
-function bfName(i){return (bf&&bf.names[i])||('Player '+(i+1))}
-function bfInit(n,opt){opt=opt||{};var ch=[],nm=[];for(var i=0;i<n;i++){ch.push(100);nm.push(opt.names?opt.names[i]:(i===0?'You':'Computer '+i))}bf={n:n,online:!!opt.online,seatIds:opt.seatIds||[],names:nm,chips:ch,round:1,phase:'starter',sd:sdNew(n),pot:0,stake:1,seen:[],folded:[],hands:[],turn:0,turns:0,over:false,reveal:false,log:[],startChips:ch.slice(),lastPot:0,winners:[],why:'',nets:[]}}
-function bfMe(){return bf.online?bf.seatIds.indexOf(myId):0}
-function bfIsBot(i){return bf.online?!isPresent('blind',bf.seatIds[i]):i!==0}
-function bfStart(){return startIdx(bf.sd,bf.round,bf.n)}
-function bfNewHand(){
- var n=bf.n,d=multiDeck(decksFor(n*3)),hs=[];
- for(var i=0;i<n;i++){if(bf.chips[i]<1)bf.chips[i]=100;hs.push([])}
- bf.startChips=bf.chips.slice();
- for(var k=0;k<n*3;k++)hs[k%n].push(d[k]);hs.forEach(sortDesc);
- bf.hands=hs;bf.pot=0;bf.stake=1;bf.seen=[];bf.folded=[];
- for(var p=0;p<n;p++){bf.seen.push(false);bf.folded.push(false);bf.chips[p]-=1;bf.pot+=1}
- bf.turns=0;bf.over=false;bf.reveal=false;bf.log=['Everyone paid a $1 ante.'];bf.phase='bet';bf.turn=bfStart();bf.winners=[];bf.why='';bf.nets=[];
-}
-function bfLog(t){bf.log.push(t);if(bf.log.length>6)bf.log.shift()}
-function bfCost(p,raise){return Math.min((bf.seen[p]?2:1)*(bf.stake+(raise||0)),bf.chips[p])}
-function bfPay(p,raise){bf.stake+=raise||0;var c=bfCost(p,0);bf.chips[p]-=c;bf.pot+=c;return c}
-function bfActive(){var a=[];for(var i=0;i<bf.n;i++)if(!bf.folded[i])a.push(i);return a}
-function bfEnd(winners,why){var share=Math.floor(bf.pot/winners.length);winners.forEach(function(w){bf.chips[w]+=share});bf.over=true;bf.phase='over';bf.lastPot=bf.pot;bf.pot=0;bf.winners=winners;bf.why=why;bf.nets=bf.chips.map(function(c,i){return c-bf.startChips[i]})}
-function bfShowdown(){var act=bfActive(),w=[act[0]];for(var i=1;i<act.length;i++){var c=cmpFlash(bf.hands[act[i]],bf.hands[w[0]]);if(c>0)w=[act[i]];else if(c===0)w.push(act[i])}bf.reveal=true;bfEnd(w,'showdown: '+flashLabel(bf.hands[w[0]],act.map(function(i){return bf.hands[i]})))}
-function bfNext(){var act=bfActive();if(act.length===1){bfEnd(act,'everyone else folded');return}if(bf.turns>=12*bf.n+20){bfShowdown();return}var t=bf.turn;do{t=(t+1)%bf.n}while(bf.folded[t]);bf.turn=t;bf.turns++;if(bf.chips[t]<=0){bfLog(bfName(t)+' is out of money: forced showdown');bfShowdown()}}
-function bfSchedule(){clearTimeout(bfTimer);if(!bf||bf.phase!=='bet'||bf.over||!bfIsBot(bf.turn))return;if(!bf.online&&activeMainTab!=='blind')return;bfTimer=setTimeout(bfBot,(!bf.online&&bf.folded[0])?200:(bf.n>6?350:800))}
-function bfBotAct(){
- var p=bf.turn,sc=flashScore(bf.hands[p]),act=bfActive();
- if(!bf.seen[p]&&((bf.turns>=bf.n+2&&Math.random()<.5)||Math.random()<.2)){bf.seen[p]=true;bfLog(bfName(p)+' looked at their cards')}
- var strong=sc.cat>=3||(sc.cat===2&&sc.key[0]>=12)||(sc.cat===1&&sc.key[0]===14&&sc.key[1]>=12),weak=sc.cat===1&&sc.key[0]<11;
- if(bf.seen[p]){
-  if(weak&&Math.random()<(bf.stake>=3?.8:.45)){bf.folded[p]=true;bfLog(bfName(p)+' put their cards down (folded)');bfNext();return}
-  if(act.length===2&&(strong||Math.random()<.2)&&Math.random()<.5){var c1=bfPay(p,0);bfLog(bfName(p)+' paid $'+c1+' and called a SHOW');bfShowdown();return}
-  if(strong&&bf.stake<8&&Math.random()<.45){var c2=bfPay(p,1);bfLog(bfName(p)+' (seen) raised, paid $'+c2);bfNext();return}
-  var c3=bfPay(p,0);bfLog(bfName(p)+' (seen) bet $'+c3);bfNext();return;
- }
- if(Math.random()<.12&&bf.stake<5){var c4=bfPay(p,1);bfLog(bfName(p)+' (blind) raised, paid $'+c4)}else{var c5=bfPay(p,0);bfLog(bfName(p)+' (blind) bet $'+c5)}
- bfNext();
-}
-function bfBot(){if(!bf||bf.over||bf.phase!=='bet'||!bfIsBot(bf.turn))return;bfBotAct();changed('blind')}
-function bfApply(a,seat,fromHost){
- var ctl={flip:1,redraw:1,deal:1,next:1,'new':1};if(ctl[a.type]&&!fromHost)return;
- if(a.type==='new'){if(bf.online)gStart('blind');else bfInit(bf.n);return}
- if(a.type==='flip'&&bf.phase==='starter'&&bf.sd.low<0&&sdHidden(bf.sd)){sdFlip(bf.sd);return}
- if(a.type==='redraw'&&bf.phase==='starter'&&bf.sd.tied.length>1){sdRedraw(bf.sd);return}
- if(a.type==='deal'&&bf.phase==='starter'&&bf.sd.low>=0){bfNewHand();return}
- if(a.type==='next'&&bf.phase==='over'){bf.round++;bfNewHand();return}
- if(bf.phase!=='bet'||bf.over||seat<0||bf.folded[seat])return;
- if(a.type==='see'){bf.seen[seat]=true;return}
- if(bf.turn!==seat)return;
- if(a.type==='bet'){var c=bfPay(seat,0);bfLog(bfName(seat)+(bf.seen[seat]?' (seen)':' (blind)')+' bet $'+c);bfNext()}
- else if(a.type==='raise'){var c2=bfPay(seat,1);bfLog(bfName(seat)+(bf.seen[seat]?' (seen)':' (blind)')+' raised, paid $'+c2);bfNext()}
- else if(a.type==='fold'){bf.folded[seat]=true;bfLog(bfName(seat)+' put their cards down (folded)');bfNext()}
- else if(a.type==='show'&&bfActive().length===2){var c3=bfPay(seat,0);bfLog(bfName(seat)+' paid $'+c3+' and called a SHOW');bfShowdown()}
-}
-function bfDo(a){doAct('blind',a)}
-function renderBlind(){
- var M=GM.blind;
- if(M.mode==='local'&&(!bf||bf.online))bfInit(4);
- if(M.mode==='online'&&(!bf||!bf.online)){E('extraTabs').innerHTML=waitingCard('blind','<div style="margin-top:10px">'+RANKGUIDE+'</div>');bindLobby('blind');return}
- var n=bf.n,sd=bf.sd,me=bfMe(),isH=!bf.online||!!(M.R&&M.R.isHost),btns='',msg='',h='<section class="panel"><h2>Blind Flas</h2>'+lobbyHtml('blind');
- if(!bf.online)h+='<div class="row"><span>Players:</span>'+nSelect('bfN',n,40)+'<span class="small">You + computers. 17 players per 52-card deck; more decks are added automatically ('+decksFor(n*3)+' in play)</span></div>';
- else h+='<p class="small">'+n+' players, '+decksFor(n*3)+' deck(s) in play.'+(me<0?' You are watching.':'')+'</p>';
- h+='<p>Fake money only ($100 each, $1 ante). Cards stay face down. On your turn bet the current stake while <b>blind</b>, or <b>see</b> your cards, but then every bet costs <b>double</b>. Raise adds $1 to the stake. <b>Fold</b> puts your cards down and gives up what you put in the pot; the others continue until a Show reveals the remaining cards. Same hand ranking as Flas.</p>'+RANKGUIDE;
- if(bf.phase==='starter'){
-  var sc=sdControls(sd,bfName,'bs');h+=sdHtml(sd,bfName);msg=sc.msg;btns=isH?sc.html:'';
-  if(sd.low>=0){msg+=' Betting starts with '+bfName(startIdx(sd,1,n))+' and '+bfName(sd.low)+' acts last in the first go-round.';btns=isH?'<button class="btn primary" id="bsDeal">Deal 3 face-down cards and start</button>':''}
-  if(!isH)msg+=' Waiting for the host.';
- }else{
-  var start=bfStart(),last=(start+n-1)%n,act=bfActive(),mine=me>=0&&bf.turn===me&&!bf.over&&!bf.folded[me];
-  h+='<div class="message">Hand '+bf.round+' | Pot: $'+(bf.over?bf.lastPot:bf.pot)+' | Current stake: $'+bf.stake+'</div><p class="small">Betting starts with '+esc(bfName(start))+' and '+esc(bfName(last))+' acts last. The start moves one seat each hand.</p><div class="players" style="margin-top:12px">';
-  var live=bf.hands.filter(function(x,i){return !bf.folded[i]});
-  for(var p=0;p<n;p++){var hide=!(p===me&&(bf.seen[me]||bf.over))&&!(bf.over&&bf.reveal&&!bf.folded[p]);var st2=bf.folded[p]?'Folded':(bf.seen[p]?'Seen':'Blind');h+='<div class="player'+(bf.turn===p&&!bf.over?' active':'')+(bf.folded[p]?' out':'')+(bf.over&&bf.winners.indexOf(p)>=0?' win':'')+'"><b>'+esc(bfName(p))+'</b>'+cardsHtml(bf.hands[p],hide)+'<div>'+esc(hide?st2:flashLabel(bf.hands[p],live))+'</div><div class="money">$'+bf.chips[p]+'</div></div>'}
-  h+='</div>';
-  if(bf.over){var wn=bf.winners.map(function(w){return bfName(w)+' (net '+(bf.nets[w]>=0?'+':'-')+'$'+Math.abs(bf.nets[w])+')'}).join(' & ');msg=wn+(bf.winners.length>1?' split':' won')+' the $'+bf.lastPot+' pot - '+bf.why+'.'+(me>=0?' Your result this hand: '+(bf.nets[me]>=0?'+':'-')+'$'+Math.abs(bf.nets[me])+'.':'')}
-  else msg=bf.turn===me?'Your turn.':bfName(bf.turn)+(bfIsBot(bf.turn)?' is thinking...':' is deciding...');
-  if(me>=0){
-   btns='<button class="btn primary" id="bfBet"'+(mine?'':' disabled')+'>Bet $'+(mine?bfCost(me,0):0)+(bf.seen[me]?' (seen x2)':' (blind)')+'</button><button class="btn primary" id="bfRaise"'+(mine?'':' disabled')+'>Raise +$1 (pay $'+(mine?bfCost(me,1):0)+')</button><button class="btn secondary" id="bfSee"'+(!bf.over&&!bf.folded[me]&&!bf.seen[me]?'':' disabled')+'>See my cards</button><button class="btn secondary" id="bfShow"'+(mine&&act.length===2?'':' disabled')+'>Show</button><button class="btn secondary" id="bfFold"'+(mine?'':' disabled')+'>Fold</button>';
-  }
-  if(isH)btns+='<button class="btn primary" id="bfNext"'+(bf.over?'':' disabled')+'>Next hand</button>';
- }
- h+='<div class="message">'+esc(msg)+'</div><div class="row" style="margin-top:12px">'+btns+(isH?'<button class="btn secondary" id="bfReset">New game (reset money, redraw starter)</button>':'')+'</div>';
- if(bf.phase!=='starter')h+='<div class="logbox">'+(bf.log.length?bf.log.map(esc).join('<br>'):'No actions yet.')+'</div>';
- h+='</section>';
- E('extraTabs').innerHTML=h;
- bindLobby('blind');
- if(E('bfN'))E('bfN').onchange=function(){clearTimeout(bfTimer);bfInit(+this.value);renderBlind()};
- var bind=function(id,t){if(E(id))E(id).onclick=function(){bfDo({type:t})}};
- bind('bfReset','new');bind('bsFlip','flip');bind('bsRedraw','redraw');bind('bsDeal','deal');bind('bfNext','next');bind('bfBet','bet');bind('bfRaise','raise');bind('bfSee','see');bind('bfShow','show');bind('bfFold','fold');
-}
-
-/* ---- Jut Patti ---- */
-function jpName(i){return (jp&&jp.names[i])||('Player '+(i+1))}
-function jpMe(){return jp.online?jp.seatIds.indexOf(myId):0}
-function jpIsBot(i){return jp.online?!isPresent('jut',jp.seatIds[i]):i!==0}
-function jpSort(h){h.sort(function(a,b){return V[a.rank]-V[b.rank]||SUITS.indexOf(a.suit)-SUITS.indexOf(b.suit)})}
-function jpNew(n,opt){opt=opt||{};n=n||4;var decks=decksFor(n*7+1),d=multiDeck(decks),flip=d.pop(),jr=RANKS[(RANKS.indexOf(flip.rank)+1)%13];d.unshift(flip);var hs=[],nm=[];for(var i=0;i<n;i++){hs.push([]);nm.push(opt.names?opt.names[i]:(i===0?'You':'Computer '+i))}for(var r=0;r<7;r++)for(var p=0;p<n;p++)hs[p].push(d.pop());hs.forEach(jpSort);jp={n:n,online:!!opt.online,seatIds:opt.seatIds||[],names:nm,pile:d,pileN:d.length,disc:[],hands:hs,joker:jr,flip:flip,turn:0,stage:'draw',over:false,winner:-1,msg:'',log:[],decks:decks}}
-function jpEval(h){var J=0,cnt={};h.forEach(function(c){if(c.rank===jp.joker)J++;else cnt[c.rank]=(cnt[c.rank]||0)+1});var odd=0;Object.keys(cnt).forEach(function(k){if(cnt[k]%2)odd++});return{J:J,odd:odd,win:h.length===7&&J>odd}}
-function jpVal(h){var e=jpEval(h);return e.win?1000:-Math.max(0,e.odd-e.J)*10+e.J}
-function jpBest(h8){var best=-1e9,idx=0;for(var i=0;i<h8.length;i++){var t=h8.slice();t.splice(i,1);var v=jpVal(t);if(v>best||(v===best&&Math.random()<.4)){best=v;idx=i}}return{idx:idx,val:best}}
-function jpLog(t){jp.log.push(t);if(jp.log.length>6)jp.log.shift()}
-function jpDraw(p,fromDisc){var card;if(fromDisc){card=jp.disc.pop()}else{if(!jp.pile.length){var top=jp.disc.pop();jp.pile=shuffle(jp.disc);jp.disc=top?[top]:[];if(!jp.pile.length){jp.over=true;jp.pileN=0;jp.msg='Draw pile exhausted. Game drawn.';return null}}card=jp.pile.pop()}jp.pileN=jp.pile.length;jp.hands[p].push(card);return card}
-function jpDiscard(p,i){var c=jp.hands[p].splice(i,1)[0];jp.disc.push(c);jpSort(jp.hands[p]);if(jpEval(jp.hands[p]).win){jp.over=true;jp.winner=p;jp.msg=jpName(p)+(jpName(p)==='You'?' win!':' wins!')+' 3 pairs + a joker.';jpLog(jpName(p)+' discarded '+c.rank+c.suit+' and declared the win')}else{jpLog(jpName(p)+' discarded '+c.rank+c.suit);jp.turn=(jp.turn+1)%jp.n;jp.stage='draw'}}
-function jpSchedule(){clearTimeout(jpTimer);if(!jp||jp.over||!jpIsBot(jp.turn))return;if(!jp.online&&activeMainTab!=='jut')return;jpTimer=setTimeout(jpBot,(jp.online||jp.n>6)?500:850)}
-function jpBot(){if(!jp||jp.over||!jpIsBot(jp.turn))return;var p=jp.turn,h=jp.hands[p],take=false;if(jp.disc.length){var top=jp.disc[jp.disc.length-1];if(jpBest(h.concat([top])).val>jpVal(h))take=true}var c=jpDraw(p,take);if(c){jpLog(jpName(p)+(take?' took the discard '+c.rank+c.suit:' drew from the pile'));jpDiscard(p,jpBest(h).idx)}changed('jut')}
-function jpApply(a,seat,fromHost){
- if(a.type==='new'){if(!fromHost)return;if(jp.online)gStart('jut');else jpNew(jp.n);return}
- if(jp.over||seat<0||jp.turn!==seat)return;
- if(a.type==='pile'&&jp.stage==='draw'){var c=jpDraw(seat,false);if(!c)return;jpLog(jpName(seat)+' drew from the pile');jpSort(jp.hands[seat]);jp.stage='discard'}
- else if(a.type==='disc'&&jp.stage==='draw'&&jp.disc.length){var d=jpDraw(seat,true);jpLog(jpName(seat)+' took the discard '+d.rank+d.suit);jpSort(jp.hands[seat]);jp.stage='discard'}
- else if(a.type==='discard'&&jp.stage==='discard'&&jp.hands[seat][a.i])jpDiscard(seat,a.i);
-}
-function jpDo(a){doAct('jut',a)}
-function renderJut(){
- var M=GM.jut;
- if(M.mode==='local'&&(!jp||jp.online))jpNew(4);
- if(M.mode==='online'&&(!jp||!jp.online)){E('extraTabs').innerHTML=waitingCard('jut','');bindLobby('jut');return}
- var n=jp.n,me=jpMe(),isH=!jp.online||!!(M.R&&M.R.isHost),topD=jp.disc.length?jp.disc[jp.disc.length-1]:null,h='<section class="panel"><h2>Jut Patti</h2>'+lobbyHtml('jut');
- if(!jp.online)h+='<div class="row"><span>Players:</span>'+nSelect('jpN',n,20)+'<span class="small">7 cards each. 7 players per 52-card deck; more decks are added automatically ('+jp.decks+' in play)</span></div>';
- else h+='<p class="small">'+n+' players, '+jp.decks+' deck(s) in play.'+(me<0?' You are watching.':'')+'</p>';
- h+='<div class="learn-grid" style="margin-top:10px"><div class="tip"><h3>How it works</h3><ul><li>Each player holds <b>7 cards</b>. Play moves around the table.</li><li><b>Draw:</b> take the top card of the face-down pile OR the card just discarded by the previous player.</li><li><b>Check pairs:</b> see if the new card completes a pair of the same rank.</li><li><b>Discard:</b> end your turn by discarding one card face-up. You always finish with 7 cards.</li><li><b>Win:</b> organise the whole hand into <b>3 pairs + 1 Joker</b>. Joker-rank cards act as wildcards and can complete any pair.</li></ul></div><div class="tip"><h3>This round</h3><p>Flipped card: <b>'+jp.flip.rank+jp.flip.suit+'</b> &rarr; Joker rank is <b>'+jp.joker+'</b> (any '+jp.joker+' is a wildcard).</p><p>Draw pile: '+jp.pileN+' cards | Top discard: <b>'+(topD?topD.rank+topD.suit:'none')+'</b></p><p class="small">Tip: track discards. Taking the previous discard tells opponents which rank you need.</p></div></div><div class="players" style="margin-top:12px">';
- for(var p=0;p<n;p++){var showH=jp.over&&p!==me;h+='<div class="player'+(jp.turn===p&&!jp.over?' active':'')+(jp.over&&jp.winner===p?' win':'')+'"><b>'+esc(jpName(p))+'</b><div>'+(showH?cardsHtml(jp.hands[p],false):'Cards: '+jp.hands[p].length)+'</div></div>'}
- h+='</div>';
- var mine=me>=0&&jp.turn===me&&!jp.over,msg;
- if(jp.over)msg=jp.msg;else if(jp.turn===me)msg=jp.stage==='draw'?'Your turn: draw from the pile'+(topD?' or take '+topD.rank+topD.suit:'')+'.':'Pick a card to discard (you must end with 7 cards).';else msg=jpName(jp.turn)+' is playing...';
- h+='<div class="message">'+esc(msg)+'</div>';
- if(me>=0)h+='<h3>Your hand</h3><div class="hand" id="jpHand"></div><div class="row"><button class="btn primary" id="jpPile"'+(mine&&jp.stage==='draw'?'':' disabled')+'>Draw from pile</button><button class="btn primary" id="jpDisc"'+(mine&&jp.stage==='draw'&&topD?'':' disabled')+'>Take discard '+(topD?topD.rank+topD.suit:'')+'</button>'+(isH?'<button class="btn secondary" id="jpNew">New game</button>':'')+'</div><p class="warning">Green outline = discarding this card gives you the winning hand.</p>';
- else h+='<div class="row">'+(isH?'<button class="btn secondary" id="jpNew">New game</button>':'')+'</div>';
- h+='<div class="logbox">'+(jp.log.length?jp.log.map(esc).join('<br>'):'No moves yet.')+'</div></section>';
- E('extraTabs').innerHTML=h;
- bindLobby('jut');
- if(me>=0){var hand=E('jpHand');
-  jp.hands[me].forEach(function(c,i){var b=document.createElement('button'),win=false;if(mine&&jp.stage==='discard'){var t=jp.hands[me].slice();t.splice(i,1);win=jpEval(t).win}b.className='card'+(red(c)?' red':'')+(win?' legal':'');b.innerHTML=c.rank+c.suit+(c.rank===jp.joker?'<br><span style="font-size:11px">JOKER</span>':'');b.disabled=!(mine&&jp.stage==='discard');b.onclick=function(){jpDo({type:'discard',i:i})};hand.appendChild(b)});
-  E('jpPile').onclick=function(){jpDo({type:'pile'})};E('jpDisc').onclick=function(){jpDo({type:'disc'})};
- }
- if(E('jpNew'))E('jpNew').onclick=function(){jpDo({type:'new'})};
- if(E('jpN'))E('jpN').onchange=function(){jpNew(+this.value);renderJut()};
-}
-function initTabs(){document.querySelectorAll('.tabbtn').forEach(function(b){b.addEventListener('click',function(){showMainTab(this.dataset.tab)})})}
-
-/* ================= MODE / ONLINE ================= */
-function setMode(m){
- clearTimeout(botTimer);
- if(connected&&ch){try{ch.unsubscribe()}catch(e){}connected=false}
- mode=m;
- document.querySelectorAll('.mode').forEach(function(b){b.classList.toggle('active',b.dataset.mode===m)});
- E('computerSetup').classList.toggle('hidden',m!=='computer');
- E('onlineSetup').classList.toggle('hidden',m!=='online');
- if(m==='computer'){names=['You','Computer 1','Computer 2','Computer 3'];mySeat=0;bots=[false,true,true,true];seatIds=[myId,'bot1','bot2','bot3'];isHost=true;newGame()}
- else{phase='lobby';names=['Seat 1','Seat 2','Seat 3','Seat 4'];hands=[[],[],[],[]];bids=[null,null,null,null];won=[0,0,0,0];cards=[];played=[];voids=[{},{},{},{}];mySeat=-1;members=[];bots=[false,false,false,false];seatIds=['','','',''];isHost=false;hostId='';render()}
-}
-function status(t,k){E('onlineStatus').textContent=t;E('onlineStatus').className='status'+(k?' '+k:'')}
-function fullState(){normalise();return{version:stateVersion,round:round,trick:trick,current:current,leader:leader,phase:phase,bidTurn:bidTurn,bids:bids,won:won,totals:totals,scores:scores,cards:cards,played:played,voids:voids,names:names,hands:hands,bots:bots,seatIds:seatIds,hostId:hostId,busy:busy,drawCards:drawCards,drawDone:drawDone,lastBidder:lastBidder,bidOrder:bidOrder,bidPos:bidPos,finalDrawRanks:finalDrawRanks,originalLowest:originalLowest}}
-function broadcast(){if(mode==='online'&&connected&&isHost&&ch)ch.send({type:'broadcast',event:'state',payload:fullState()})}
-function sendAction(a){if(connected&&ch)ch.send({type:'broadcast',event:'action',payload:Object.assign({sender:myId},a)})}
-function requestState(){if(connected&&ch)ch.send({type:'broadcast',event:'request',payload:{sender:myId}})}
-function applyState(s){if(!s||typeof s!=='object')return;var incoming=Number(s.version)||0;if(incoming<stateVersion&&phase!=='lobby')return;stateVersion=incoming;round=Number(s.round)||1;trick=Number(s.trick)||1;current=Number.isInteger(s.current)?s.current:0;leader=Number.isInteger(s.leader)?s.leader:0;phase=s.phase||'lobby';bidTurn=Number.isInteger(s.bidTurn)?s.bidTurn:0;bids=s.bids;won=s.won;totals=s.totals;scores=s.scores;cards=s.cards;played=s.played;voids=s.voids;names=s.names;hands=s.hands;bots=s.bots;seatIds=s.seatIds;hostId=s.hostId||hostId;busy=!!s.busy;drawCards=safe4(s.drawCards,function(){return null});drawDone=safe4(s.drawDone,function(){return false});lastBidder=Number.isInteger(s.lastBidder)?s.lastBidder:0;bidOrder=Array.isArray(s.bidOrder)&&s.bidOrder.length===4?s.bidOrder:[0,1,2,3];bidPos=Number.isInteger(s.bidPos)?s.bidPos:0;finalDrawRanks=safe4(s.finalDrawRanks,function(){return null});originalLowest=Number.isInteger(s.originalLowest)?s.originalLowest:0;normalise();mySeat=seatIds.indexOf(myId);render()}
-function hostAction(a){if(!isHost||!a||a.sender===myId)return;var senderSeat=seatIds.indexOf(a.sender);if(senderSeat<0||senderSeat!==a.seat)return;if(a.type==='draw'&&phase==='draw'&&!drawDone[a.seat]){applyDraw(a.seat);return}if(a.type==='bid'&&phase==='bidding'&&a.seat===current&&bids[a.seat]===null&&a.bid>=1&&a.bid<=8){bids[a.seat]=Number(a.bid);bidPos++;stateVersion++;broadcast();advanceBid();return}if(a.type==='play'&&phase==='playing'&&a.seat===current){var hand=hands[a.seat]||[],idx=hand.findIndex(function(c){return c.rank+c.suit===a.card});if(idx>=0)applyPlay(a.seat,idx)}}
-function startOnlineWithBots(required){if(!isHost||phase!=='lobby')return;var seated=members.slice(0,4),n=seated.length;if(n<required||(required<4&&n!==required)){status('Room membership changed. Use the updated Start button.','error');return}seatIds=['','','',''];bots=[false,false,false,false];for(var i=0;i<n;i++){seatIds[i]=seated[i].id;names[i]=seated[i].name}for(var j=n;j<4;j++){seatIds[j]='bot-'+j;bots[j]=true;names[j]='Computer '+(j-n+1)}mySeat=seatIds.indexOf(myId);E('startOnline2').classList.add('hidden');E('startOnline3').classList.add('hidden');E('startOnline4').classList.add('hidden');status(n+' humans and '+(4-n)+' bots. Starting...','ok');round=1;totals=[0,0,0,0];scores=[[],[],[],[]];stateVersion++;deal()}
-function updatePresence(){var raw=[],ps=ch.presenceState(),unique={};Object.keys(ps).forEach(function(k){raw=raw.concat(ps[k])});raw.forEach(function(m){if(m&&m.id&&!unique[m.id])unique[m.id]=m});members=Object.keys(unique).map(function(k){return unique[k]}).sort(function(a,b){return (a.joined||0)-(b.joined||0)||String(a.id).localeCompare(String(b.id))});var creatorMember=members.find(function(m){return m.creator===true});hostId=creatorMember?creatorMember.id:(members.length?members[0].id:'');isHost=hostId===myId;if(phase==='lobby'){mySeat=members.slice(0,4).findIndex(function(m){return m.id===myId});for(var i=0;i<4;i++)names[i]=members[i]?members[i].name:'Seat '+(i+1)}else mySeat=seatIds.indexOf(myId);E('people').innerHTML='';members.forEach(function(m,i){var x=document.createElement('span');x.className='pill';var fixed=seatIds.indexOf(m.id);var shownRank=fixed>=0?((drawCards[fixed]&&drawCards[fixed].rank)||finalDrawRanks[fixed]):null;var drawLabel=shownRank?' | Draw '+shownRank:'';x.textContent=m.name+(phase==='lobby'?(i<4?' - Seat '+(i+1):' - Spectator'):(fixed>=0?' - Seat '+(fixed+1)+drawLabel:' - Spectator'));E('people').appendChild(x)});E('startOnline2').classList.add('hidden');E('startOnline3').classList.add('hidden');E('startOnline4').classList.add('hidden');if(isHost&&phase==='lobby'){if(members.length===2){E('startOnline2').classList.remove('hidden');status('2/4 humans. Start with 2 bots or wait.','ok')}else if(members.length===3){E('startOnline3').classList.remove('hidden');status('3/4 humans. Start with 1 bot or wait.','ok')}else if(members.length>=4){E('startOnline4').classList.remove('hidden');status('4/4 humans connected. Starting now. If needed, press Start: 4 Humans.','ok');if(!autoStartTimer){autoStartTimer=setTimeout(function(){autoStartTimer=null;if(isHost&&phase==='lobby'&&members.length>=4)startOnlineWithBots(4)},800)}}else status(members.length+'/4 humans. Need at least 2.','ok')}else if(phase==='lobby')status(members.length+'/4 humans. Waiting for room host.','ok');render();if(isHost)broadcast();else requestState()}
-function connect(create){createdRoom=!!create;var name=E('onlineName').value.trim(),code=E('roomCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'');if(!name||!code){status('Enter your name and room code.','error');return}if(!window.supabase){status('Supabase library failed to load.','error');return}if(connected){status('Already connected. Refresh the page to change rooms.','error');return}myName=name;room=code;joinedAt=Date.now();status('Connecting...','');sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);ch=sb.channel('callbreak-'+code,{config:{broadcast:{self:false},presence:{key:myId}}});ch.on('presence',{event:'sync'},updatePresence);ch.on('broadcast',{event:'state'},function(m){if(!isHost)applyState(m.payload)});ch.on('broadcast',{event:'action'},function(m){hostAction(m.payload)});ch.on('broadcast',{event:'request'},function(){if(isHost)broadcast()});ch.subscribe(async function(s){if(s==='SUBSCRIBED'){connected=true;await ch.track({id:myId,name:myName,joined:joinedAt,creator:createdRoom});status('Connected to room '+room+'.','ok');setTimeout(requestState,300);setTimeout(requestState,1200)}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){connected=false;status('Connection: '+s,'error')}})}
-
-/* ================= WIRING ================= */
-document.querySelectorAll('.mode').forEach(function(b){b.onclick=function(){setMode(this.dataset.mode)}});
-E('newComputer').onclick=newGame;E('createRoom').onclick=function(){connect(true)};E('joinRoom').onclick=function(){connect(false)};E('startOnline2').onclick=function(){startOnlineWithBots(2)};E('startOnline3').onclick=function(){startOnlineWithBots(3)};E('startOnline4').onclick=function(){startOnlineWithBots(4)};
-window.addEventListener('error',function(e){status('Game error: '+(e.message||'Unknown error')+' at line '+(e.lineno||'?'),'error')});
-initTabs();setMode('computer');
+function choose(t){active=t;clearTimeout(botTimer);let blackjack=document.getElementById('bjContent');if(blackjack)blackjack.classList.add('hidden');tabs.querySelectorAll('button').forEach(b=>b.className='btn tabbtn '+(b.dataset.tab===t?'primary':'secondary'));root.classList.remove('tabhide');if(t==='callbreak')renderCB();else if(t==='flash')renderFl();else if(t==='blind')renderBl();else if(t==='jut')renderJp();else if(t==='learn')renderLearn()}
+for(const [id,label] of [['callbreak','Call Break'],['flash','Flas'],['blind','Blind Flas'],['jut','Jut Patti']]){let b=document.createElement('button');b.className='btn secondary tabbtn';b.dataset.tab=id;b.textContent=label;tabs.append(b);b.addEventListener('click',()=>choose(id))}
+// Existing blackjack buttons are managed by their own isolated module.
+tabs.addEventListener('click',e=>{let t=e.target.closest('button')?.dataset.tab;if(t==='learn')choose('learn');if(t==='blackjack'||t==='count')root.classList.add('tabhide')},true);
+function newCB(){let d=deck(),hands=[[],[],[],[]];for(let i=0;i<52;i++)hands[i%4].push(d[i]);hands.forEach(h=>h.sort((a,b)=>suits.indexOf(a.s)-suits.indexOf(b.s)||val(a)-val(b)));cb={hands,played:[],calls:[null,null,null,null],won:[0,0,0,0],totals:cb?.totals||[0,0,0,0],round:cb?.round||1,trick:1,turn:0,lead:0,phase:'bid',log:'Choose your call.'}}
+function cbWinner(){let a=cb.played,lead=a[0].c.s,b=a[0];for(let x of a.slice(1)){let xt=x.c.s==='♠',bt=b.c.s==='♠';if(xt&&!bt||xt===bt&&x.c.s===b.c.s&&val(x.c)>val(b.c))b=x}return b.p}
+function cbLegal(p){let h=cb.hands[p];if(!cb.played.length)return h;let suit=cb.played[0].c.s,same=h.filter(c=>c.s===suit);if(same.length)return same;let sp=h.filter(c=>c.s==='♠');return sp.length?sp:h}
+function cbPlay(p,i){if(gameMode.callbreak==='online'&&!onlineRooms.callbreak?.host){roomDispatch('callbreak',{kind:'play',index:i});return}if(cb.phase!=='play'||p!==cb.turn)return;let h=cb.hands[p],c=h[i];if(!c||!cbLegal(p).includes(c))return;h.splice(i,1);cb.played.push({p,c});cb.turn=(p+1)%4;if(cb.played.length===4){let w=cbWinner();cb.won[w]++;cb.lead=w;cb.turn=w;cb.log=['You','Computer 1','Computer 2','Computer 3'][w]+' won the trick.';cb.trick++;cb.played=[];if(cb.trick>13){cb.phase='end';for(let k=0;k<4;k++)cb.totals[k]+=cb.won[k]>=cb.calls[k]?cb.calls[k]+(cb.won[k]-cb.calls[k])*.1:-cb.calls[k]}}renderCB();updateRoom('callbreak');cbDrive()}
+function cbDrive(){clearTimeout(botTimer);if(gameMode.callbreak==='online'&&!onlineRooms.callbreak?.host)return;if(!cb||cb.phase!=='play'||cb.turn===0||active!=='callbreak')return;botTimer=setTimeout(()=>{let p=cb.turn,h=cb.hands[p],legal=cbLegal(p);cbPlay(p,h.indexOf(legal[Math.floor(Math.random()*legal.length)]))},350)}
+function renderCB(){if(!cb)newCB();let p=panel('♠ Call Break');roomUI(p,'callbreak');let r=row(p);r.append(btn('New 4-round game',()=>{cb=null;newCB();renderCB()}));message(p,'Round '+cb.round+'/4 · Trick '+Math.min(cb.trick,13)+'/13 · '+cb.log);let grid=document.createElement('div');grid.className='players';for(let i=0;i<4;i++){let x=document.createElement('div');x.className='player'+(cb.turn===i?' active':'');x.innerHTML='<b>'+['You','Computer 1','Computer 2','Computer 3'][i]+'</b><p>Call '+(cb.calls[i]??'?')+' · Won '+cb.won[i]+'</p><p>Cards '+cb.hands[i].length+' · Score '+cb.totals[i].toFixed(1)+'</p>';grid.append(x)}p.append(grid);
+ if(cb.phase==='bid'){let x=row(p);x.append('Your call: ');for(let n=1;n<=8;n++)x.append(btn(String(n),()=>{cb.calls[0]=n;for(let i=1;i<4;i++)cb.calls[i]=Math.max(1,Math.min(8,Math.round(cb.hands[i].filter(c=>c.s==='♠'||c.r==='A').length*.55)));cb.phase='play';cb.log='Play a highlighted card.';renderCB();updateRoom('callbreak');cbDrive()}))}
+ if(cb.phase==='play'){let table=document.createElement('div');table.className='cg-table';table.innerHTML='<h3>Cards in play</h3>'+cb.played.map(x=>'<div>'+['You','Computer 1','Computer 2','Computer 3'][x.p]+' '+face(x.c)+'</div>').join('');p.append(table);let h=document.createElement('div');h.className='hand';for(let i=0;i<cb.hands[0].length;i++){let c=cb.hands[0][i],b=btn(c.r+c.s,()=>cbPlay(0,i),cb.turn!==0||!cbLegal(0).includes(c));b.className='card'+(red(c)?' red':'')+(cb.turn===0&&cbLegal(0).includes(c)?' legal':'');h.append(b)}p.append(h)}
+ if(cb.phase==='end'){let r=row(p);r.append(btn(cb.round===4?'Restart game':'Next round',()=>{if(cb.round===4)cb=null;else cb.round++;newCB();renderCB()}))}}
+function flScore(h){let a=h.map(val).sort((x,y)=>x-y),same=h.every(c=>c.r===h[0].r),flush=h.every(c=>c.s===h[0].s),run=a[2]-a[0]===2&&a[1]-a[0]===1||a.join(',')==='2,3,14';return {n:same?5:flush&&run?4:run?3:flush?2:1,high:a.reverse()}}
+function compare(a,b){let x=flScore(a),y=flScore(b);if(x.n!==y.n)return x.n-y.n;for(let i=0;i<3;i++)if(x.high[i]!==y.high[i])return x.high[i]-y.high[i];return 0}
+function newFl(){let d=deck(),h=[[],[],[],[]];for(let i=0;i<12;i++)h[i%4].push(d[i]);fl={hands:h,shown:[true,false,false,false],turn:1,done:false}}
+function renderFl(){if(!fl)newFl();let p=panel('♦ Flas · Three-card showdown');roomUI(p,'flash');row(p).append(btn('New deal',()=>{newFl();renderFl()}));let grid=document.createElement('div');grid.className='players';fl.hands.forEach((h,i)=>{let d=document.createElement('div');d.className='player';d.innerHTML='<b>'+['You','Computer 1','Computer 2','Computer 3'][i]+'</b><div class="miniCards">'+h.map(c=>fl.shown[i]?face(c):back()).join('')+'</div>';grid.append(d)});p.append(grid);if(!fl.done){row(p).append(btn('Reveal next player',()=>{fl.shown[fl.turn]=true;fl.turn++;if(fl.turn===4)fl.done=true;renderFl()}))}else{let best=0;for(let i=1;i<4;i++)if(compare(fl.hands[i],fl.hands[best])>0)best=i;message(p,['You','Computer 1','Computer 2','Computer 3'][best]+' wins. Hand rank '+flScore(fl.hands[best]).n+'/5.')}}
+function newBl(){let d=deck(),h=[[],[],[],[]];for(let i=0;i<12;i++)h[i%4].push(d[i]);bl={hands:h,chips:[100,100,100,100],pot:4,stake:1,turn:0,seen:false,folded:[false,false,false,false],done:false,log:'All players paid 1 virtual chip ante.'};bl.chips=bl.chips.map(x=>x-1)}
+function blFinish(){let live=bl.hands.map((_,i)=>i).filter(i=>!bl.folded[i]);let w=live[0];for(let i of live)if(compare(bl.hands[i],bl.hands[w])>0)w=i;bl.chips[w]+=bl.pot;bl.winner=w;bl.done=true}
+function blAct(type){if(gameMode.blind==='online'&&!onlineRooms.blind?.host){roomDispatch('blind',{kind:'act',value:type});return}if(type==='see')bl.seen=true;else if(type==='fold'){bl.folded[0]=true;blFinish()}else if(type==='show')blFinish();else{let n=bl.stake*(bl.seen?2:1)+(type==='raise'?1:0);n=Math.min(n,bl.chips[0]);bl.chips[0]-=n;bl.pot+=n;if(type==='raise')bl.stake++;for(let i=1;i<4;i++)if(!bl.folded[i]){if(Math.random()<.25)bl.folded[i]=true;else{let pay=Math.min(bl.stake,bl.chips[i]);bl.chips[i]-=pay;bl.pot+=pay}}if(bl.folded.filter(x=>!x).length<=1||bl.pot>45)blFinish()}renderBl();updateRoom('blind')}
+function renderBl(){if(!bl)newBl();let p=panel('♥ Blind Flas · Virtual chips');roomUI(p,'blind');message(p,'Pot '+bl.pot+' · Stake '+bl.stake+' · '+bl.log);let grid=document.createElement('div');grid.className='players';bl.hands.forEach((h,i)=>{let d=document.createElement('div');d.className='player';d.innerHTML='<b>'+['You','Computer 1','Computer 2','Computer 3'][i]+'</b><p>'+bl.chips[i]+' chips</p><div class="miniCards">'+h.map(c=>bl.done||i===0&&bl.seen?face(c):back()).join('')+'</div><p>'+(bl.folded[i]?'Folded':'In hand')+'</p>';grid.append(d)});p.append(grid);let r=row(p);if(bl.done){message(p,['You','Computer 1','Computer 2','Computer 3'][bl.winner]+' wins the pot.');r.append(btn('New hand',()=>{newBl();renderBl()}))}else for(let [label,type] of [['See cards','see'],['Bet','bet'],['Raise','raise'],['Fold','fold'],['Show','show']])r.append(btn(label,()=>blAct(type),type==='see'&&bl.seen))}
+function newJp(){let d=deck(),h=[[],[],[],[]];for(let i=0;i<28;i++)h[i%4].push(d.pop());let flip=d.pop();jp={hands:h,pile:d,disc:[],flip,joker:ranks[(ranks.indexOf(flip.r)+1)%13],turn:0,stage:'draw',winner:-1,log:'Draw a card from the pile.'}}
+function jpWin(h){let j=h.filter(c=>c.r===jp.joker).length,counts={};h.filter(c=>c.r!==jp.joker).forEach(c=>counts[c.r]=(counts[c.r]||0)+1);return h.length===7&&Object.values(counts).filter(n=>n%2).length<=j}
+function jpBot(){for(let i=1;i<4&&jp.winner<0;i++){if(!jp.pile.length)break;let h=jp.hands[i],c=jp.pile.pop();h.push(c);let best=0;for(let k=0;k<h.length;k++){let a=h.slice();a.splice(k,1);if(jpWin(a)){best=k;break}if(a.filter(x=>x.r===c.r).length<2)best=k}jp.disc.push(h.splice(best,1)[0]);if(jpWin(h))jp.winner=i}jp.turn=0;jp.stage='draw'}
+function renderJp(){if(!jp)newJp();let p=panel('♣ Jut Patti · Seven-card pairs');roomUI(p,'jut');message(p,jp.winner>=0?['You','Computer 1','Computer 2','Computer 3'][jp.winner]+' wins!':jp.log+' · Joker rank '+jp.joker);let grid=document.createElement('div');grid.className='players';jp.hands.forEach((h,i)=>{let d=document.createElement('div');d.className='player';d.innerHTML='<b>'+['You','Computer 1','Computer 2','Computer 3'][i]+'</b><p>'+h.length+' cards</p>';grid.append(d)});p.append(grid);let r=row(p);r.append(btn('New game',()=>{newJp();renderJp()}));if(jp.winner>=0)return;let h=document.createElement('div');h.className='hand';jp.hands[0].forEach((c,i)=>{let b=btn(c.r+c.s,()=>{jp.disc.push(jp.hands[0].splice(i,1)[0]);if(jpWin(jp.hands[0]))jp.winner=0;else jpBot();renderJp()},jp.stage!=='discard');b.className='card'+(red(c)?' red':'');h.append(b)});p.append(h);if(jp.stage==='draw'){r.append(btn('Draw from pile',()=>{if(!jp.pile.length){jp.log='Pile empty.';renderJp();return}jp.hands[0].push(jp.pile.pop());jp.stage='discard';jp.log='Choose a card to discard.';renderJp()}));r.append(btn('Take top discard',()=>{if(!jp.disc.length)return;jp.hands[0].push(jp.disc.pop());jp.stage='discard';jp.log='Choose a card to discard.';renderJp()},!jp.disc.length))}else message(p,'Select one card above to discard.');}
+function renderLearn(){let p=panel('Learn to Play');let data=[['Call Break','Four players, thirteen cards each. Spades are trump. Call tricks, follow suit, and win enough tricks to meet your call.'],['Flas','Three cards. Rank hands Triple > Dabrun > Run > Flas > Top.'],['Blind Flas','Bet blind or see cards, then bet, raise, fold, or show. Virtual chips only.'],['Jut Patti','Draw and discard to make three pairs and a Joker from seven cards.'],['Blackjack','Four decks, dealer stands on soft 17. Hit, Stand, Double, Split. Natural blackjack pays 3:2.'],['Blackjack Card Count','Hi-Lo: 2–6 +1, 7–9 0, 10–Ace −1. Practise the running and true counts.']];for(let [title,text] of data){let x=document.createElement('div');x.className='tip';x.style.margin='9px 0';x.innerHTML='<h3>'+title+'</h3><p>'+text+'</p>';p.append(x)}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>choose('callbreak'));else choose('callbreak');
 })();
 </script></body></html>
